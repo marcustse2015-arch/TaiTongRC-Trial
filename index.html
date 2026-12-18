@@ -38,16 +38,16 @@
 <p>更改機型、動力、練習或朝向會重置。使用 USB 前請核對油門。大棠北側視角，跑道約 223 × 21 m，航跡圖上北。地形和機型未經實測校準。<br>Changing aircraft, engine, exercise or heading resets the flight. Check USB throttle before flying. North-side pilot position, estimated 223 × 21 m runway, north-up map. Terrain and aircraft are approximations.</p></details>
 <canvas id="radar" width="400" height="400" style="position:absolute;right:2%;bottom:96px;width:min(22vw,220px);border-radius:16px;pointer-events:none"></canvas>
 <dialog id="radio"><b>USB 遙控器 / Radio</b>
-<p>TX16S MkII · 在 EdgeTX 建立獨立模擬器模型，關閉內外置 RF。用數據線連接頂部 USB-C，選 USB Joystick (HID)，再撥動搖桿。<br>Create a simulator model in EdgeTX. Disable both RF modules. Connect a data cable to the top USB-C port, select USB Joystick (HID) and move the sticks.</p>
-<select id="device" style="width:100%"></select><p id="dev"></p>
-<select id="layout" aria-label="USB 通道順序 Channel order"><option value="">自訂／已儲存 Custom / Saved</option><option>AETR</option><option>TAER</option><option>RETA</option></select> <button id="learn">自動配對搖桿 Auto-map</button>
-<p id="guide">按 EdgeTX 輸出順序選擇，或收低油門、其他桿回中，再按自動配對。軸 0 代表第一條 USB 軸。<br>Choose the EdgeTX output order or lower throttle, centre the other sticks and select Auto-map. Axis 0 is the first USB axis.</p>
-<div id="channels"></div>
-<p>先分配通道。推高油門、向右打副翼、拉升、向右打方向舵時，對應指示條應向右增加。可勾選反向。<br>Assign channels first. The bars should rise for more throttle, right roll, pitch up and right rudder. Use Reverse if needed.</p>
-<fieldset style="margin:12px 0;border:1px solid #527280;border-radius:10px"><legend>起落架開關 Gear switch</legend>
-<p>在 EdgeTX 將兩段開關輸出至獨立 USB 軸或按鈕。完成四軸校準後，先放在收輪位置，按配對，再撥至放輪位置。確認顯示正確後按啟用 USB。<br>Map a two-position switch to a separate USB axis or button. After calibration, set gear UP, click Bind, then switch DOWN. Check both positions and enable USB.</p>
-<button id="bindGear">配對 Bind</button> <button id="clearGear">清除 Clear</button> <span id="gearRead"></span></fieldset>
-<button id="cal">開始校準 Calibrate</button> <button id="enable">啟用 USB Enable</button>
+<p>最多四部 USB 裝置。選擇裝置後，移動想配對的軸或開關，也可手動選擇。起落架、襟翼及煞車可留空，使用 G、F、B。<br>Use up to four USB devices. Select a device, then move an axis or switch to bind it, or select the input manually. Optional gear, flaps and brake can use G, F and B.</p>
+<div id="multiChannels"></div>
+<p>首次啟用 USB 或更改配對時需要校準。已儲存的配對和校準可直接重用。<br>Calibrate on first use or after changing a binding. Saved mappings and calibration can be reused.</p>
+<ol style="padding-inline-start:1.5em;line-height:1.45">
+<li>配對四條飛行軸，按「開始校準」。<br>Map the four flight axes, then select Calibrate.</li>
+<li>把每條已配對的軸移到兩端。若開關輸出為軸，把它撥到兩端。<br>Move every assigned axis through its full travel. If a switch is mapped as an axis, flip it to both ends.</li>
+<li>副翼、升降舵和方向舵回中，油門收到底，放開煞車。按「記錄中位」。<br>Centre aileron, elevator and rudder, lower throttle fully, and release the brake. Select Save centres.</li>
+<li>查看指示條確認方向。若要調整反向，勾選後重新校準。油門保持最低，再按「啟用 USB」。<br>Check directions on the meters. If you change Reverse, recalibrate. Keep throttle low and select Enable USB.</li>
+</ol>
+<button id="multiCal">開始校準 Calibrate</button> <button id="multiOn">啟用 USB Enable</button>
 <p id="msg"></p><button id="off">改用鍵盤 Keyboard</button> <button id="close">關閉 Close</button></dialog>
 <script>
 const $=id=>document.getElementById(id),c=$('sky'),{sin,cos,atan2,hypot,PI,max,min}=Math,K={},tau=2*PI
@@ -68,127 +68,166 @@ $('plane').onchange=()=>{
  reset();$('plane').blur()
 }
 $('jet').onchange=()=>{engine=jets[$('jet').selectedIndex];reset();$('jet').blur()}
-let cam=3,cx,cy,cz,rc=null,stick=null,cal=false,ranges=[],signature='',current,ports=[]
-const rows=['油門 Throttle','副翼 Aileron','升降舵 Elevator','方向舵 Rudder']
+let cam=3,cx,cy,cz,rc=null,stick=null,signature='',ports=[]
+const rows=['油門 Throttle','副翼 Aileron','升降舵 Elevator','方向舵 Rudder','起落架 Gear','襟翼 Flaps','煞車 Brake']
 $('view').onchange=()=>{cam=$('view').selectedIndex;$('view').blur()}
 let gaugesVisible=true
 $('inst').onclick=()=>{gaugesVisible=!gaugesVisible;$('inst').setAttribute('aria-pressed',gaugesVisible)}
 $('usb').onclick=()=>{waitingForThrottle=false;toggle(false);disconnectRC('');$('radio').showModal()}
 $('close').onclick=()=>$('radio').close()
 $('off').onclick=()=>{disconnectRC('');$('radio').close()}
-let learning=null
-$('layout').onchange=()=>{
- let order=$('layout').value
- if(!order||!current)return
- disconnectRC('已套用通道順序，請檢查反向並校準。 Check directions and calibrate.')
- Array.from($('channels').children).forEach((row,i)=>row.children[1].value=order.indexOf('TAER'[i]))
+function disconnectRC(message){
+ rc=stick=null
+ $('power').disabled=false
+ $('usb').textContent='USB 遙控器 / Radio'
+ $('msg').textContent=message
 }
-$('learn').onclick=()=>{
- if(learning)return disconnectRC('配對已取消，原設定保留。 Cancelled. Settings kept.')
- if(!current||current.axes.length<4)return $('msg').textContent='請先連接有四條軸的 USB 遙控器 / Radio。'
- disconnectRC('只推高油門至頂。 Move only throttle to maximum.')
- learning={base:[...current.axes],map:[],release:false}
- $('learn').textContent='取消配對 Cancel'
+function pads(){try{return Array.from(navigator.getGamepads()).filter(d=>d?.connected)}catch{return []}}
+let multiRanges=null,restoreMapping=true,axisLearning=null
+function savedMapping(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('tt-usb-axes'))
+  if(Array.isArray(saved?.map)&&Array.isArray(saved.calibration))return saved
+  for(const d of ports){
+   const old=JSON.parse(localStorage.getItem('tt4'+d.id))
+   if(!Array.isArray(old?.map)||!Array.isArray(old.ranges))continue
+   const map=old.map.map(m=>({...m,id:d.id,index:d.index}))
+   const calibration=map.map(m=>old.ranges[m.axis])
+   const gear=old.gearInput
+   if(/^A[0-9]+$/.test(gear?.key??'')){
+    map[4]={id:d.id,index:d.index,axis:Number(gear.key.slice(1)),rev:gear.down<gear.up}
+    calibration[4]=[Math.min(gear.up,gear.down),0,Math.max(gear.up,gear.down)]
+   }
+   return {map,calibration}
+  }
+ }catch{}
+ return null
 }
-function matchAxes(a){
- let l=learning,delta=a.map((v,j)=>v-l.base[j]),i=l.map.length
- if(l.release){
- if(delta.every(v=>Math.abs(v)<.14)){
- l.release=false
- $('msg').textContent=['','副翼打到最右 Full right aileron','拉盡升降舵抬頭 Full up elevator','方向舵打到最右 Full right rudder'][i]+'，其他桿不動。 Hold others still.'
+const multiRows=rows.map((name,i)=>{
+ const row=document.createElement('div')
+ row.style.cssText='display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0'
+ row.innerHTML='<span>'+name+'</span><select aria-label="'+name+' device" style="max-width:43%"></select><select aria-label="'+name+' axis"></select><label><input type=checkbox>反向 Reverse</label><meter min="-1" max="1" style="width:52px"></meter>'
+ $('multiChannels').append(row)
+ const [device,axis,reverse,meter]=row.querySelectorAll('select,input,meter')
+ device.dataset.extra=i>=4?'1':''
+ device.onchange=()=>{
+  restoreMapping=false;multiAxes(device,axis);axis.value='';clearMultiCalibration()
+  const d=ports.find(d=>String(d.index)===device.value)
+  axisLearning=d?{device,axis,extra:i>=4,baseAxes:[...d.axes],baseButtons:Array.from(d.buttons,b=>b.pressed)}:null
+  if(d)$('msg').textContent='請只移動「'+name+'」的控制軸或開關。'
  }
- return
- }
- let hits=delta.map((v,j)=>Math.abs(v)>(i?.55:1.2)?j:-1).filter(j=>j>=0)
- if(hits.length!==1||l.map.some(o=>o.axis===hits[0]))return
- l.map.push({axis:hits[0],rev:delta[hits[0]]<0})
- if(i<3){l.release=true;$('msg').textContent='油門收到底，其他桿回中。 Lower throttle and centre other sticks.';return}
- l.map.forEach(({axis,rev},j)=>{let row=$('channels').children[j];row.children[1].value=axis;row.querySelector('input').checked=rev})
- $('layout').value=''
- disconnectRC('四軸配對成功。回中後請按「開始校準」。 Axes mapped. Centre sticks and select Calibrate.')
+ axis.onchange=reverse.onchange=()=>{axisLearning=null;restoreMapping=false;clearMultiCalibration()}
+ return {device,axis,reverse,meter}
+})
+function clearMultiCalibration(){
+ multiRanges=null;$('multiCal').textContent='開始校準 Calibrate'
 }
-function disconnectRC(m){learning=null;$('learn').textContent='自動配對搖桿 Auto-map';rc=stick=null;cal=false;$('power').disabled=false;$('usb').textContent='USB 遙控器 / Radio';$('msg').textContent=m;$('cal').textContent='開始校準 Calibrate'}
-function pads(){try{return Array.from(navigator.getGamepads()).filter(Boolean)}catch{return []}}
-function setup(d){gearScan=gearInput=null;prevSwitch=null;$('gearRead').textContent=''
- $('layout').value='';current=d;disconnectRC('');ranges=[];$('channels').innerHTML=''
- if(!d){$('dev').textContent='未偵測到裝置，請使用桌面 Chrome 或 Edge。 No radio detected. Try desktop Chrome or Edge.';return}
- $('dev').textContent=d.axes.map((a,i)=>'A'+i+' '+a.toFixed(2)).join('  ')
- let saved
- try{saved=JSON.parse(localStorage.getItem('tt4'+d.id))}catch{}
- rows.forEach((name,i)=>{
- let row=document.createElement('div')
- row.innerHTML='<span>'+name+'</span><select aria-label="'+name+'">'+d.axes.map((_,j)=>'<option value="'+j+'">軸 Axis '+j+'</option>').join('')+'</select><label><input type=checkbox>反向 Reverse</label><meter min="-1" max="1"></meter>'
- $('channels').append(row)
- let [sel,inv]=row.querySelectorAll('select,input')
- sel.value=saved?.map[i].axis??[2,0,1,3][i];inv.checked=saved?.map[i].rev??(i===0)
- sel.onchange=inv.onchange=()=>{ $('layout').value='';disconnectRC('請核對通道後重新啟用 Check channels and enable again') }
+function multiAxes(device,axis){
+ const previous=axis.value,d=ports.find(d=>String(d.index)===device.value)
+ axis.replaceChildren(new Option('選擇輸入',''),...(d?.axes??[]).map((_,i)=>new Option('軸 '+i,i)))
+ if(device.dataset.extra)axis.append(...(d?.buttons??[]).map((_,i)=>new Option('按鈕 '+i,'B'+i)))
+ if(previous&&Array.from(axis.options).some(o=>o.value===previous))axis.value=previous
+}
+function refreshMulti(){
+ for(const {device,axis} of multiRows){
+  const previous=device.value
+  device.replaceChildren(new Option('選擇裝置 Device',''),...ports.filter(d=>d.connected&&(d.axes.length||(device.dataset.extra&&d.buttons.length))).map(d=>new Option((d.index+1)+' · '+d.id,d.index)))
+  if(Array.from(device.options).some(o=>o.value===previous))device.value=previous
+  multiAxes(device,axis)
+ }
+ clearMultiCalibration()
+ if(!restoreMapping||!ports.length)return
+ const saved=savedMapping()
+ if(!saved)return
+ for(const [i,{device,axis,reverse}] of multiRows.entries()){
+  const m=saved.map[i]
+  const d=ports.find(d=>d.id===m?.id&&d.index===m.index)
+  if(!d)continue
+  device.value=d.index;multiAxes(device,axis);axis.value=m.button?'B'+m.axis:m.axis;reverse.checked=m.rev
+ }
+ const map=multiMap(),raw=multiRaw(map)
+ if(saved.map.every((m,i)=>m?.index===undefined||map[i]?.id===m.id)
+  &&validMap(map)&&validRanges(map,raw,saved.calibration)){
+  multiRanges={collecting:false,ranges:saved.calibration}
+  $('multiCal').textContent='重新校準 Recalibrate';restoreMapping=false
+ }
+}
+function multiMap(){
+ return multiRows.map(({device,axis,reverse})=>{
+  const d=ports.find(d=>String(d.index)===device.value)
+  const button=axis.value.startsWith('B')
+  return {index:d?.index,id:d?.id,axis:axis.value?Number(button?axis.value.slice(1):axis.value):-1,button,rev:reverse.checked}
  })
- gearInput=saved?.gearInput||null; ranges=saved?.ranges||d.axes.map(()=>[-1,0,1])
 }
-function config(){return [...$('channels').children].map(el=>({axis:el.children[1].selectedIndex,rev:el.querySelector('input').checked}))}
-function values(d,map){return map.map(({axis:j,rev},i)=>{
- let a=d.axes[j]??0,[l,m,r]=ranges[j]||[-1,0,1]
- if(!i)m=(l+r)/2
- let n=(a-m)/max(.001,a>m?r-m:m-l)
- return min(1,max(-1,(rev?-1:1)*(i&&Math.abs(n)<.045?0:n)))
-})}
-$('device').onchange=()=>setup(ports.find(d=>d.index==$('device').value))
-$('cal').onclick=()=>{if(learning)return;
- if(!current)return
- if(!cal){ranges=current.axes.map(a=>[a,a,a]);cal=true;$('msg').textContent='將每支搖桿推到兩端，再放回中位，油門收到底。 Move all sticks to both limits, centre them and lower throttle.';$('cal').textContent='記錄中位 Save centres'}
- else{ranges.forEach((r,i)=>r[1]=current.axes[i]);cal=false;$('cal').textContent='重新校準 Recalibrate';$('msg').textContent='請檢查方向及低油門。 Check directions and low throttle.'}
+function learnSelectedInput(){
+ if(!axisLearning)return
+ const {device,axis,baseAxes,baseButtons,extra}=axisLearning
+ const d=ports.find(d=>String(d.index)===device.value)
+ if(!d){axisLearning=null;return}
+ const hits=d.axes.flatMap((v,i)=>Math.abs(v-baseAxes[i])>.55?[String(i)]:[])
+ if(extra)d.buttons.forEach((button,i)=>{if(button.pressed!==baseButtons[i])hits.push('B'+i)})
+ if(hits.length!==1)return
+ axis.value=hits[0];axisLearning=null
+ $('msg').textContent='已配對 '+axis.selectedOptions[0].text+'。請核對反向。'
 }
-$('enable').onclick=()=>{
- if(!current||cal||learning)return
- let map=config(),err=m=>$('msg').textContent=m
- if(new Set(map.map(m=>m.axis)).size!==4||map.some(({axis:j},i)=>j<0||ranges[j][2]-ranges[j][0]<.2||(i&&min(ranges[j][2]-ranges[j][1],ranges[j][1]-ranges[j][0])<.07)))return err('需要四條獨立軸，請檢查行程及中位。 Check four distinct axes, travel and centres.')
- if(values(current,map)[0]>-.8)return err('請收低油門，並確認反向設定。 Lower throttle and check reverse.')
- if(gearScan)return err('請完成配對或清除 · Finish binding or clear')
- if(gearInput&&(downNow(current,gearInput)===null||map.some(m=>'A'+m.axis===gearInput.key)))return err('請用獨立開關重新配對 · Rebind a separate switch')
- prevSwitch=null;rc={index:current.index,id:current.id,map,ranges,gearInput}
- try{localStorage.setItem('tt4'+current.id,JSON.stringify(rc))}catch{}
- $('power').disabled=true;$('usb').textContent='● USB 已啟用 Active';$('radio').close();if(!status)toggle(true)
+function multiRaw(map){
+ return map.map(({index,id,axis,button})=>{
+  const d=ports.find(d=>d.connected&&d.index===index&&d.id===id)
+  return button?(d?.buttons[axis]?Number(d.buttons[axis].pressed):undefined):d?.axes[axis]
+ })
 }
-let gearInput=null,gearScan=null,prevSwitch=null
-function inputs(d){
-let a={}
-d.axes.forEach((v,i)=>a['A'+i]=v)
-Array.from(d.buttons||[]).forEach((v,i)=>a['B'+i]=v.pressed?1:0)
-return a
+function multiValues(raw,map,calibration){
+ return raw.map((a,i)=>{
+  const [l,center,r]=calibration?.[i]??[-1,0,1],m=i>=1&&i<=3?center:(l+r)/2
+  const n=map[i].button?(a?1:-1):(a-m)/max(.001,a>m?r-m:m-l)
+  return clamp((map[i].rev?-1:1)*(i>=1&&i<=3&&Math.abs(n)<.045?0:n),-1,1)
+ })
 }
-function downNow(d,binding){
-let n=inputs(d)[binding.key]
-return Number.isFinite(n)?Math.abs(n-binding.down)<Math.abs(n-binding.up):null
+function validMap(map){
+ const active=map.filter(m=>m.index!==undefined)
+ return map.slice(0,4).every(m=>m.axis>=0&&m.index!==undefined)
+  &&active.every(m=>m.axis>=0)
+  &&new Set(active.map(m=>m.index)).size<=4
+  &&new Set(active.map(m=>m.index+':'+(m.button?'B':'A')+m.axis)).size===active.length
 }
-function scanGear(){
-if(!current)return
-let a=inputs(current)
-if(gearScan){
-let used=config().map(m=>'A'+m.axis)
-let changed=Object.keys(a).filter(k=>!used.includes(k)&&Math.abs(a[k]-gearScan[k])>.75)
-if(changed.length===1){
-let key=changed[0];gearInput={key,up:gearScan[key],down:a[key]};gearScan=null
-}else return
+function validRanges(map,raw,calibration){
+ return map.every((m,i)=>{
+  if(m.index===undefined)return i>=4
+  const [l,c,r]=calibration[i]??[]
+  return Number.isFinite(raw[i])&&(m.button?i>=4:r-l>=.2&&(i<1||i>3||min(c-l,r-c)>=.07))
+ })
 }
-$('gearRead').textContent=gearInput?gearInput.key+' · '+(downNow(current,gearInput)===null?'無訊號 Missing':downNow(current,gearInput)?'放輪 Down':'收輪 Up'):'鍵盤 G / Keyboard'
+$('multiCal').onclick=()=>{
+ const map=multiMap(),raw=multiRaw(map)
+ if(!validMap(map)){
+  $('msg').textContent='請配對四條不同的飛行軸，最多四部裝置。 / Bind four distinct flight axes across up to four devices.';return
+ }
+ if(multiRanges?.collecting){
+  multiRanges.ranges.forEach((r,i)=>r[1]=raw[i]);multiRanges.collecting=false
+  $('multiCal').textContent='重新校準 Recalibrate'
+  $('msg').textContent='確認方向正確、油門最低，再啟用 USB。 / Check directions and lower throttle, then enable USB.'
+ }else{
+  multiRanges={collecting:true,ranges:raw.map(a=>[a,a,a])}
+  $('multiCal').textContent='記錄中位 Save centres'
+  $('msg').textContent='把所有已配對的軸移到兩端。 / Move all assigned axes through their full travel.'
+ }
 }
-$('bindGear').onclick=()=>{
-if(!current||learning||cal){$('gearRead').textContent='先接駁及完成校準 · Connect and finish calibration first';return}
-gearScan=inputs(current);$('gearRead').textContent='只撥至放輪位置 · Move only the gear switch to DOWN'
+$('multiOn').onclick=()=>{
+ const map=multiMap(),raw=multiRaw(map),calibration=multiRanges?.ranges
+ if(!validMap(map)||!calibration||multiRanges.collecting||!validRanges(map,raw,calibration)){
+  $('msg').textContent='請完成所有已配對軸的校準。 / Finish calibrating all assigned axes.';return
+ }
+ const output=multiValues(raw,map,calibration)
+ if(output[0]>-.8){$('msg').textContent='請收低油門並檢查反向。 / Lower throttle and check Reverse.';return}
+ rc={map,calibration};stick=output
+ try{localStorage.setItem('tt-usb-axes',JSON.stringify(rc))}catch{}
+ $('power').disabled=true;$('usb').textContent='● USB 已啟用';$('radio').close()
+ if(!status)toggle(true)
 }
-$('clearGear').onclick=()=>{gearInput=gearScan=null;$('gearRead').textContent='鍵盤 G / Keyboard'}
-function processSwitch(d){
-if(!rc.gearInput)return
-let down=downNow(d,rc.gearInput)
-if(down===null){waitingForThrottle=false;toggle(false);disconnectRC('');$('usb').textContent='開關中斷 Switch lost';return}
-if(!flying){prevSwitch=null;return}
-if(down!==prevSwitch){
- if(down||y-land(x,z)>.4){setGear(down);prevSwitch=down}
-}
-}
-let route=[],leg=0,signIn=1
+function axisMapped(i){return rc?.map[i]?.index!==undefined}
+let route=[],leg=0,signIn=1,southJoinPending=false,nextSouthPlan=0
 function clearRoute(){
-route=[];leg=0
+route=[];leg=0;southJoinPending=false;nextSouthPlan=0
 
 
 }
@@ -206,7 +245,7 @@ signIn=x>0?-1:x<0?1:idx('dir')?-1:1
 let s=signIn,u=x*s,w=z*s,hd=atan2(vel[2]*s,vel[0]*s)
 let radius=clamp((v||22)**2/6.2,72,230),best=null
 const wrap=a=>(a%tau+tau)%tau
-let aligned=u< -125&&Math.abs(hd)<.045&&Math.abs(w)<3
+let aligned=u< -125&&Math.abs(hd)<.045&&z<=0&&Math.abs(w)<3
 let entry=aligned?u:-300
 if(!aligned){
 for(let end of [-300,-335,-270,-375,-235])for(let first of [-1,1])for(let last of [-1,1]){
@@ -225,25 +264,40 @@ turn=last;ang=course+last*(m-line)/radius;ox=end;oz=last*radius
 }
 return [ox+turn*radius*sin(ang),oz-turn*radius*cos(ang)]
 }
-let penalty=0
-for(let r=0;r<=total;r+=12){
-let [i,j]=sample(r)
-penalty+=max(0,hypot(i,j)-780)*8+max(0,land(s*i,s*j)+12-(y+(18-y)*r/total))*2
+let penalty=0,allowed=true
+for(let r=0;r<total;r+=3){
+ const [i,j]=sample(r)
+ if(s*j>.05||hypot(i,j)>790){allowed=false;break}
+ penalty+=max(0,land(s*i,s*j)+12-(y+(18-y)*r/total))*.5
 }
-let score=total+Math.abs(end+300)*1.4+penalty
+if(!allowed)continue
+const score=total+Math.abs(end+300)*1.4+penalty
 if(!best||score<best.score)best={score,total,sample,end}
 }
+if(!best){southJoinPending=true;return}
 entry=best.end
 }
-let glide=a=>max(.4,4+(-a-111.5)*.06)
+let glide=a=>{
+ const flare=clamp((a+111.5)/66.5,0,1)
+ return a<=-111.5?4+(-a-111.5)*.06:.4+(1-flare)**2*(3.6+3.21*flare)
+}
 function node(a,height,c,name){route.push({pos:[s*a,height,s*c],name})}
 if(best){
-let count=Math.ceil(best.total/11)
-for(let i=1;i<count;i++){
-let f=i/count,[a,c]=best.sample(best.total*f)
-let altitude=y+(glide(entry)-y)*f*f*(3-2*f)
-node(a,max(altitude,land(a*s,c*s)+12),c,'弧線進場 Join')
+const count=Math.ceil(best.total/6),endAltitude=glide(entry)
+const endSlope=-.06*best.total
+const profile=f=>y+(endAltitude-y)*f*f*(3-2*f)+endSlope*f*f*(f-1)
+const arch=f=>16*f*f*(1-f)*(1-f)
+const samples=Array.from({length:count-1},(_,i)=>{
+ const f=(i+1)/count
+ return {f,point:best.sample(best.total*f)}
+})
+let lift=0
+for(const {f,point:[a,c]} of samples){
+ const clearance=min(12,12*sin(PI*f))
+ lift=max(lift,(land(a*s,c*s)+clearance-profile(f))/arch(f))
 }
+if(lift>140){southJoinPending=true;return}
+for(const {f,point:[a,c]} of samples)node(a,profile(f)+lift*arch(f),c,'弧線進場 Join')
 }
 let count=Math.ceil((-45-entry)/11)
 for(let i=best?0:1;i<=count;i++){
@@ -253,6 +307,7 @@ node(a,glide(a),aligned?w*(1-f)*(1-f):0,'五邊 Final')
 climbUntil=0;finalTime=clock+3
 }
 function guidance(){
+if(southJoinPending&&gear&&flying&&z<-10&&clock>=nextSouthPlan){plan();nextSouthPlan=clock+1}
 if(!route.length)return
 if(!flying||!gear){clearRoute();return}
 let near=leg,dist=Infinity
@@ -298,17 +353,27 @@ function poll(){
  if(!rc&&!$('radio').open)return
  ports=pads()
  if(rc){
- let d=ports.find(d=>d.index===rc.index&&d.id===rc.id)
- if(!d||!d.connected||rc.map.some(m=>!Number.isFinite(d.axes[m.axis]))){waitingForThrottle=false;toggle(false);disconnectRC('連線中斷 Disconnected');t=0;$('usb').textContent='USB 中斷 · 已暫停 Disconnected';return}
- stick=values(d,rc.map);t=(stick[0]+1)/2;processSwitch(d);return
+  const raw=multiRaw(rc.map)
+  if(raw.some((a,i)=>axisMapped(i)&&!Number.isFinite(a))){
+   waitingForThrottle=false;toggle(false);disconnectRC('連線中斷 Disconnected');t=0
+   $('usb').textContent='USB 中斷 · 已暫停 Disconnected';return
+  }
+  stick=multiValues(raw,rc.map,rc.calibration);t=(stick[0]+1)/2
+  if(!$('radio').open&&run){
+   if(axisMapped(4)&&Math.abs(stick[4])>.15&&(stick[4]>0||y-land(x,z)>.4))setGear(stick[4]>0)
+   if(axisMapped(5))flap=stick[5]<-1/3?0:stick[5]>1/3?2:1
+  }
+  return
  }
- let sig=JSON.stringify(ports.map(d=>[d.index,d.id,d.axes.length]))
- if(sig!==signature||!current&&ports.length){signature=sig;$('device').replaceChildren(...ports.map(d=>new Option(d.id,d.index)));setup(ports[0])}
- current=ports.find(d=>d.index==$('device').value)
- if(!current)return
- scanGear();$('dev').textContent=current.axes.map((a,i)=>'A'+i+' '+a.toFixed(2)).join('  ')
- if(learning)matchAxes(current.axes);if(cal)current.axes.forEach((a,i)=>{let r=ranges[i];r[0]=min(a,r[0]);r[2]=max(a,r[2])})
- values(current,config()).forEach((v,i)=>$('channels').children[i].querySelector('meter').value=v)
+ const sig=JSON.stringify(ports.map(d=>[d.index,d.id,d.axes.length]))
+ if(sig!==signature){signature=sig;axisLearning=null;refreshMulti()}
+ learnSelectedInput()
+ const map=multiMap(),raw=multiRaw(map)
+ if(multiRanges?.collecting)raw.forEach((a,i)=>{
+  if(!Number.isFinite(a))return
+  const r=multiRanges.ranges[i];r[0]=min(r[0],a);r[2]=max(r[2],a)
+ })
+ multiValues(raw,map,multiRanges?.ranges).forEach((n,i)=>multiRows[i].meter.value=Number.isFinite(n)?n:0)
 }
 function headingDegrees(){return (Math.round(259-h*180/PI)%360+360)%360}
 function instruments(){
@@ -460,41 +525,55 @@ function drawCockpit(W,H){
     cockpitCanvas.width=width;cockpitCanvas.height=height
   }
   const d=cockpitContext
-  d.setTransform(width,0,0,height,0,0);d.clearRect(0,0,1,1)
-  const shade=d.createLinearGradient(0,.64,0,1)
-  shade.addColorStop(0,'#49555a');shade.addColorStop(.14,'#222b30');shade.addColorStop(1,'#10171b')
-  d.fillStyle=shade;d.beginPath()
-  d.moveTo(0,.77);d.quadraticCurveTo(.25,.81,.34,.72);d.quadraticCurveTo(.5,.67,.66,.72)
-  d.quadraticCurveTo(.75,.81,1,.77);d.lineTo(1,1);d.lineTo(0,1);d.fill()
-  for(const side of [-1,1]){
-    d.beginPath();d.moveTo(.5+side*.36,.81);d.quadraticCurveTo(.5+side*.45,.39,.5+side*.36,0)
-    d.lineTo(.5+side*.38,0);d.quadraticCurveTo(.5+side*.47,.39,.5+side*.39,.81);d.fill()
-  }
-  d.strokeStyle='#65ddaeb3';d.lineWidth=.0015
-  d.beginPath();d.moveTo(.465,.48);d.lineTo(.49,.48);d.lineTo(.5,.491)
-  d.lineTo(.51,.48);d.lineTo(.535,.48);d.stroke()
-  d.setTransform(scale,0,0,scale,0,0)
+  d.setTransform(scale,0,0,scale,0,0);d.clearRect(0,0,W,H)
   if(!gaugesVisible)return
-  const panelWidth=Math.min(W*.47,H*.76,590),panelHeight=panelWidth*244/720
-  const left=(W-panelWidth)/2,top=H*.71
-  d.beginPath();d.roundRect(left-6,top-6,panelWidth+12,panelHeight+12,12)
-  d.fillStyle='#151c20';d.fill();d.strokeStyle='#617078';d.lineWidth=2;d.stroke()
-  d.drawImage($('dash'),left,top,panelWidth,panelHeight)
-  if(W>=750){
-    const font=Math.max(12,Math.min(18,panelWidth*.045))
-    d.font='600 '+font+'px monospace';d.textAlign='center'
-    const x1=left-14-panelWidth*.14,x2=left+panelWidth+14+panelWidth*.14
-    for(const [cx,label,value,color] of [
-      [x1,'PWR',Math.round(spool*100)+'%','#a9efe2'],
-      [x2,'GEAR',gear?'DOWN':'UP',gear?'#a0ef92':'#ffc780']
-    ]){
-      const w=panelWidth*.28,hh=font*3
-      d.beginPath();d.roundRect(cx-w/2,top+8,w,hh,7)
-      d.fillStyle='#131e21';d.fill();d.strokeStyle='#56666d';d.stroke()
-      d.fillStyle='#94aeb1';d.fillText(label,cx,top+8+font*1.13)
-      d.fillStyle=color;d.fillText(value,cx,top+8+font*2.38)
-    }
+  const footerTop=document.querySelector('footer').getBoundingClientRect().top
+  const panelWidth=Math.min(W*.40,H*.72,440)
+  const panelHeight=panelWidth*.39
+  const left=(W-panelWidth)/2,top=Math.max(H*.57,footerTop-panelHeight-8)
+  d.save();d.translate(left,top);d.scale(panelWidth/480,panelWidth/480)
+
+  const casing=d.createLinearGradient(0,0,0,187)
+  casing.addColorStop(0,'#47545d');casing.addColorStop(.23,'#28343e');casing.addColorStop(1,'#10161c')
+  d.beginPath()
+  d.moveTo(0,187);d.lineTo(12,94);d.lineTo(53,48);d.lineTo(168,42)
+  d.lineTo(189,27);d.lineTo(291,27);d.lineTo(312,42);d.lineTo(427,48)
+  d.lineTo(468,94);d.lineTo(480,187);d.lineTo(480,(H-top)*480/panelWidth);d.lineTo(0,(H-top)*480/panelWidth);d.closePath()
+  d.fillStyle=casing;d.fill();d.strokeStyle='#131b22';d.lineWidth=4;d.stroke()
+
+  // Short centre sight and a pair of inset instrument displays.
+  d.beginPath();d.moveTo(188,28);d.lineTo(184,4);d.lineTo(296,4);d.lineTo(292,28)
+  d.fillStyle='#81c8bc20';d.fill();d.strokeStyle='#35434b';d.lineWidth=3;d.stroke()
+  d.strokeStyle='#9bf0d9';d.lineWidth=1.2
+  d.beginPath();d.moveTo(227,16);d.lineTo(235,16);d.lineTo(240,20)
+  d.lineTo(245,16);d.lineTo(253,16);d.stroke()
+
+  function display(x,y,w,h){
+    d.beginPath();d.roundRect(x,y,w,h,6)
+    d.fillStyle='#0c151c';d.fill();d.strokeStyle='#637681';d.lineWidth=2;d.stroke()
   }
+  display(78,63,139,103);display(224,63,178,103)
+  const dash=$('dash')
+  d.drawImage(dash,249,12,222,220,105,66,83,83)
+  d.textAlign='center';d.font='600 13px monospace';d.fillStyle='#abebe0'
+  d.fillText('HDG '+String(headingDegrees()).padStart(3,'0')+'°',147.5,158)
+  d.textAlign='left'
+  for(const [label,value,rowY] of [
+    ['SPD',Math.round(v*3.6)+' km/h',84],
+    ['ALT',y.toFixed(1)+' m',107],
+    ['V/S',(q>0?'+':'')+q.toFixed(1)+' m/s',130],
+    ['PWR',Math.round(spool*100)+'%',153]
+  ]){
+    d.fillStyle='#89acb7';d.fillText(label,236,rowY)
+    d.fillStyle='#dedfe5';d.fillText(value,278,rowY)
+  }
+  for(const x of [45,434]){
+    d.beginPath();d.arc(x,108,13,0,tau);d.fillStyle='#141e26';d.fill()
+    d.strokeStyle='#6b7c86';d.stroke()
+  }
+  d.textAlign='center';d.fillStyle=gear?'#a9efad':'#ffcd86'
+  d.fillText(gear?'DOWN':'UP',435,142)
+  d.restore()
 }
 for(let [x,z] of [[.37,0],[-.12,.17],[-.12,-.17]]){box(x,-.2,z,.017,.18,.017,steel);box(x,-.23,z,.066,.066,.03,dark)}
 const wheels=mesh()
@@ -502,7 +581,7 @@ quad([.7,0,0],[-.22,0,.59],[-.7,0,0],[-.22,0,-.59],[.09,.11,.12]);const shadow=m
 let x,y,z,v,h,b,p,q,t,run=false,last=0,status='',gear=true,flap=0,vel,fw,rt,axisUp,rates,trail=[],clock=0,touch='',stall=false,wind=[0,0,0],flying=false
 const angle=n=>atan2(sin(n),cos(n)),idx=id=>$(id).selectedIndex
 function toggle(r){retry=0;run=r;if(sound&&!run)audioUpdate();$('go').textContent=r?'暫停 Pause Ⅱ':status?'重置 Reset':'繼續 Resume ▶';if(r)$('panel').open=false}
-function reset(){clearRoute();prevSwitch=null;finalTime=climbUntil=lastPower=pull=departure=0;for(let key in K)K[key]=0;
+function reset(){clearRoute();finalTime=climbUntil=lastPower=pull=departure=0;for(let key in K)K[key]=0;
 let mode=idx('start'),sign=idx('dir')?-1:1
 x=sign*[-91,-279,-115][mode];z=0;y=[0,15,65][mode];h=sign>0?0:PI
 fw=[sign,0,0];rt=[0,0,sign];axisUp=up;rates=[0,0,0];b=p=clock=0
@@ -514,8 +593,8 @@ $('power').value=t*100
 }
 $('go').onclick=()=>{audioStart();waitingForThrottle=false;if(retry){retry=0;reset();return}if(status)reset();if(rc&&!run&&!flying&&t>.12){$('warn').textContent='先收低油門 Lower throttle';touch='先收低油門 Lower throttle';return}if(touch==='先收低油門 Lower throttle')touch='';toggle(!run)}
 $('reset').onclick=reset
-$('gear').onclick=()=>{if(!rc?.gearInput&&flying)setGear(!gear)}
-$('flap').onclick=()=>flap=(flap+1)%3
+$('gear').onclick=()=>{if(!axisMapped(4)&&flying)setGear(!gear)}
+$('flap').onclick=()=>{if(!axisMapped(5))flap=(flap+1)%3}
 
 $('power').oninput=e=>t=e.target.value/100
 for(let id of ['start','dir'])$(id).onchange=reset
@@ -601,6 +680,7 @@ else if(clock<climbUntil){
  say('復飛 Go-around',q<.4?'保持機翼水平，平穩爬升 · Level wings and climb':'確認持續爬升再收輪 · Confirm climb before gear up')
  controls=landingControls('平順加油','保持爬升姿態')
 }
+else if(southJoinPending)say('南面進場 South join','先飛到跑道南面並調整航向 · Move to the south side to join')
 else if(route.length&&(!route[leg].name.includes('Final')||Math.abs(z)>30||vel[0]*signIn<0)){
 let [a,height,c]=route[min(leg+2,route.length-1)].pos,delta=angle(atan2(c-z,a-x)+h)
 say(route[leg].name+' · '+(signIn>0?'259°':'079°'),(Math.abs(delta)<.1?'保持航向 Hold':delta>0?'右轉 Right':'左轉 Left')+' · '+Math.round(hypot(a-x,c-z))+' m · 目標 ALT '+height.toFixed(0)+' m')
@@ -657,7 +737,7 @@ let acc=add(add(mul(fw,engine.force*spool),mul(unit(cross(rt,rel)),lift)),add(mu
 acc[1]-=9.81
 vel=add(vel,mul(acc,d))
 if(!flying){
-let gs=max(0,dot(vel,[cos(h),0,-sin(h)])-d*(K.KeyB?7:.46))
+let gs=max(0,dot(vel,[cos(h),0,-sin(h)])-d*(.46+6.54*max(K.KeyB||0,axisMapped(6)?(stick[6]+1)/2:0)))
 if(vel[1]>0&&pitch>.035&&speed>engine.vr*.88){flying=true;touch=''}
 else vel=[gs*cos(h),0,-gs*sin(h)]
 }
@@ -709,7 +789,7 @@ drawRoute(eye,right,look,zoom)
 $('warn').textContent=(retry&&performance.now()<retry?status+' · 自動重飛 Restart '+Math.ceil((retry-performance.now())/1000)+'s':status)||(stall?'攻角過大 · 放鬆升降舵 High AoA · Ease elevator':idx('coach')&&!flying&&v>engine.vr&&!touch?'輕拉升降舵 Gently pitch up':idx('coach')&&flying&&y<8&&q<-.4&&!gear?'放起落架 Lower gear':(idx('coach')||!run||!touch.startsWith('接地')?touch:''))
 $('stats').textContent=(run?'● 飛行中 Flying':'Ⅱ 已暫停 Paused')+'　'+(idx('assist')?'手動 Manual':'回平 Level')+'\n'+(3.6*v).toFixed(0)+' km/h　'+y.toFixed(1)+' m　'+hypot(x,z-15).toFixed(0)+' m 距離 Range'
 $('pct').textContent=Math.round(t*100)+'%';$('power').value=t*100
-$('flap').textContent='襟翼 Flaps '+['收 Up','半 Half','全 Full'][flap];$('gear').disabled=!!rc?.gearInput;$('gear').textContent=(rc?.gearInput?'USB ':'')+'輪 Gear '+(gear?'放 Down':'收 Up')
+$('flap').disabled=axisMapped(5);$('flap').textContent='襟翼 Flaps '+['收 Up','半 Half','全 Full'][flap];$('gear').disabled=!!axisMapped(4);$('gear').textContent=(axisMapped(4)?'USB ':'')+'輪 Gear '+(gear?'放 Down':'收 Up')
 }
 function frame(now){let dt=min(.1,(now-last)/1000);last=now;poll();autoResume();while(dt>0&&run){let d=min(.008,dt);step(d);dt-=d}audioUpdate();draw();requestAnimationFrame(frame)}
 document.addEventListener('pointerdown',audioStart,{once:true})
