@@ -11,14 +11,20 @@
 @media(max-width:750px),(max-height:500px){header{flex-wrap:wrap;gap:3px}header button,#tools>*{padding:5px;font-size:10px}#panel{top:103px}#dash{left:74%;width:41vw;bottom:104px}#stats{font-size:9px;bottom:104px}#warn{top:32%;width:80%;font-size:12px}#radio{padding:9px}#channels>div{font-size:11px}#channels select{font-size:10px;padding:3px}#panel[open]{max-height:62vh}}
 @media(max-width:520px){header strong{width:100%;display:flex;gap:10px;align-items:center}#tools{top:66px}#panel{top:133px}#stats{max-width:52vw}#dash{left:76%}#warn{top:35%}#pad{order:3}#panel select{font-size:11px}#panel input{width:94px}}
 @media(max-height:500px){#tools{max-width:98vw}#dash,#stats{bottom:68px}#dash{width:165px;left:55%}#panel{top:86px}}
-#cue{position:absolute;top:25%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;max-width:94%;width:max-content;pointer-events:none;background:#112735ec;border:1px solid #ffffff33;border-radius:12px;padding:8px 17px;color:#fff;line-height:1.55;font-size:14px}#cue::first-line{color:#ffda8a;font-weight:bold}#cue:has(~ #warn:not(:empty)){display:none}
-@media(max-width:750px),(max-height:540px){#cue{font-size:11px;top:30%;padding:4px 8px}}@media(max-width:520px){#cue{top:28%}}
-#radar{z-index:1}#panel[open]{max-height:calc(100vh - 205px - min(22vw,220px))}@media(max-height:600px) and (max-width:750px){#radar{width:120px!important;bottom:78px!important}#panel[open]{max-height:45vh;right:150px}}@media(max-width:540px){#radar{bottom:170px!important;width:114px!important}#panel[open]{max-height:38vh;right:2%}}@media(min-width:751px) and (max-height:600px){#radar{width:min(21vw,32vh)!important}#panel[open]{right:24%;max-height:56vh}}</style>
+#cue{position:absolute;bottom:var(--coach-bottom,80px);left:50%;transform:translateX(-50%);z-index:2;white-space:pre-line;text-align:center;width:max-content;max-width:68vw;pointer-events:none;background:#111b23;border:1px solid #52636e;border-radius:7px;padding:3px 8px;color:#fff;line-height:1.25;font-size:clamp(10px,1.15vw,13px)}
+#cueMessage::first-line{color:#ffda8a;font-weight:bold}
+body:has(#cue:not([hidden])) #dash{bottom:calc(var(--coach-bottom,80px) + var(--coach-height,0px) + 5px)}
+#radar{z-index:1}#panel[open]{max-height:calc(100vh - 205px - min(22vw,220px))}@media(max-height:600px) and (max-width:750px){#radar{width:120px!important;bottom:78px!important}#panel[open]{max-height:45vh;right:150px}}@media(max-width:540px){#radar{bottom:170px!important;width:114px!important}#panel[open]{max-height:38vh;right:2%}}@media(min-width:751px) and (max-height:600px){#radar{width:min(21vw,32vh)!important}#panel[open]{right:24%;max-height:56vh}}#cuePower{display:block;width:max-content;max-width:100%;margin:2px auto;padding:1px 5px;border-radius:5px;font-weight:700}
+#cuePower[hidden]{display:none}
+#cuePower[data-action="add"]{color:#fff0bc;background:#62430e}
+#cuePower[data-action="reduce"]{color:#d5f3ff;background:#154963}
+#cuePower[data-action="hold"]{color:#d4ffe1;background:#245437}
+</style>
 <canvas id="sky"></canvas><canvas id="path3" style="position:absolute;pointer-events:none;inset:0"></canvas>
 <header><strong><small>TAI TONG RC V1.4 · 試用版</small>大棠飛場</strong><button id="usb">USB 遙控器 / Radio</button><button id="reset">重置 Reset R</button><button id="go">暫停 Pause Ⅱ</button></header>
-<div id="tools"><select id="plane" aria-label="機型 Aircraft"><option>FMS Avanti 80</option><option>風範 K-8 80 / K-8</option><option>F-35 渦噴 / Turbine</option><option>F-16 渦噴 / Turbine</option></select><select id="view" aria-label="視角 View"><option>地面飛手 Ground</option><option>機頭 FPV</option><option>尾隨追蹤 Chase</option><option selected>座艙 FPV Cockpit</option></select><button id="inst" aria-pressed="true">儀表 Gauges</button><button id="sound">聲音 Sound</button></div>
+<div id="tools"><select id="plane" aria-label="機型 Aircraft"><option>FMS Avanti 80</option><option>風範 K-8 80 / K-8</option><option>F-35 渦噴 / Turbine</option><option>F-16 渦噴 / Turbine</option></select><select id="view" aria-label="視角 View"><option>地面飛手 Ground</option><option>機頭 FPV</option><option>尾隨追蹤 Chase</option><option selected>座艙 FPV Cockpit</option></select><button id="inst" aria-pressed="true">儀表 Gauges</button><button id="sound">聲音 Sound</button><button id="head" aria-pressed="false">頭追 Head tracking</button><button id="headCenter" hidden disabled>回中 Centre</button><span id="headStatus" role="status" hidden></span><button id="vr" hidden>進入 VR Enter VR</button><span id="vrStatus" role="status" hidden></span></div>
 <canvas id="dash" width="720" height="244"></canvas>
-<div id="stats"></div><div id="cue" hidden></div><div id="warn"></div>
+<div id="stats"></div><div id="cue" hidden><div id="cueMessage"></div><div id="cuePower" hidden></div><div id="cueElevator"></div></div><div id="warn"></div>
 <footer><div>油門 Throttle <input type=range id="power" value=0> <span id="pct"></span></div><span id="hint">W/S 油門 Throttle　C 視角 View　空白鍵 Space Ⅱ</span><div id="pad"><button data-k="ArrowLeft">左 Left</button><button data-k="ArrowRight">右 Right</button><button data-k="ArrowDown">拉升 Up</button><button data-k="ArrowUp">壓低 Down</button><button data-k="KeyB">煞車 Brake</button></div><button id="gear">起落架 Gear</button><button id="flap">襟翼 Flaps</button></footer>
 <details id="panel"><summary>設定與教學 · Settings & Guide</summary>
 <label>飛行教練 Coach<select id="coach"><option>開啟 On</option><option>關閉 Off</option></select></label>
@@ -31,7 +37,7 @@
 <label>舵量 Rates <input type="range" min="40" max="110" value="85" id="rate"><span id="rv">85%</span></label>
 <label>指數 Expo <input type="range" min="0" max="75" value="25" id="expo"><span id="ev">25%</span></label>
 <label>音量 Volume<input type="range" min="0" max="100" id="volume" value="12"><span id="vol">12%</span></label>
-<p>教練按操控與航跡推測意圖，只提示，不接管。西端外為估算下坡。離地高度 AGL 隨地形變化，儀表 ALT 以跑道為零。練習西端進場請選五邊進場及 079° 東行。<br>The coach infers intent from controls and flight path. It never takes control. The west slope is estimated. AGL follows terrain. ALT is relative to the runway. Select Final and 079° East to approach over the slope.</p><p>空中放輪（G 或 USB 開關）啟動降落教學。放輪時鎖定最近的跑道端，沿弧線接入直線進場，金圈為下一目標，藍圈為後續路線。收輪或接地會結束路線。教練關閉時不顯示。<br>Lower gear in flight with G or the USB switch to start landing guidance toward the nearest runway end via a curved join and straight final. Gold marks the next gate, cyan the remaining route. Gear up or touchdown ends guidance. Coach Off hides it.</p><h3>飛行教學 · Flight guide</h3>
+<p>教練按操控與航跡推測意圖，只提示，不接管。西端外為估算下坡。離地高度 AGL 隨地形變化，儀表 ALT 以跑道為零。練習西端進場請選五邊進場及 079° 東行。<br>The coach infers intent from controls and flight path. It never takes control. The west slope is estimated. AGL follows terrain. ALT is relative to the runway. Select Final and 079° East to approach over the slope.</p><p>空中放輪（G 或 USB 開關）啟動降落教學。放輪時鎖定最近的跑道端，沿弧線接入直線進場，整條剩餘航線會用橙、淺藍或綠色提示加油、收油或保持。收輪或接地會結束路線。教練關閉時不顯示。<br>Lower gear in flight with G or the USB switch to start landing guidance toward the nearest runway end via a curved join and straight final. The remaining route shows orange for add, light blue for reduce or green for hold. Gear up or touchdown ends guidance. Coach Off hides it.</p><h3>飛行教學 · Flight guide</h3><p>在支援 WebXR 的頭盔瀏覽器以 HTTPS 開啟，按「進入 VR」。進入前請先設定鍵盤或瀏覽器可辨識的 USB 裝置。<br>Open the HTTPS page in a WebXR-capable headset browser and select Enter VR. Set up keyboard or browser-detected USB controls first.</p>
 <p>W / S 加減油門，← / → 滾轉，A / D 控制方向舵。起飛時加油，看到提示後輕按 ↓ 拉升，↑ 壓低機頭。<br>W / S adjust throttle. Use ← / → for roll and A / D for rudder. Increase power and gently press ↓ at the takeoff cue. Press ↑ to pitch down.</p>
 <p>G 收放起落架，F 切換襟翼。五邊進場預設放輪、半襟翼。對準跑道，接地前輕拉機頭，落地後收油並按住 B 煞車。<br>G toggles gear. F cycles flaps. Final approach starts with gear down and half flaps. Line up, flare gently, then cut power and hold B to brake.</p>
 <p>C 切換視角，空白鍵暫停或繼續，R 重置後立即就緒。撞機約兩秒後自動再飛。USB 跑道起飛時要先收低油門，無須再按開始。<br>C cycles views. Space pauses or resumes. R resets the flight and returns to Ready. Flights restart automatically two seconds after a crash. For USB runway starts, lower the throttle to resume without clicking Start.</p>
@@ -39,7 +45,7 @@
 <canvas id="radar" width="400" height="400" style="position:absolute;right:2%;bottom:96px;width:min(22vw,220px);border-radius:16px;pointer-events:none"></canvas>
 <dialog id="radio"><b>USB 遙控器 / Radio</b>
 <p>最多四部 USB 裝置。選擇裝置後，移動想配對的軸或開關，也可手動選擇。起落架、襟翼及煞車可留空，使用 G、F、B。<br>Use up to four USB devices. Select a device, then move an axis or switch to bind it, or select the input manually. Optional gear, flaps and brake can use G, F and B.</p>
-<div id="multiChannels"></div>
+<p>襟翼收、半、全三行可使用同一個三段開關。選定輸入後，把開關撥到該行的位置，再按「記錄位置」。按鈕輸入只需配對。<br>For a shared axis, move the switch to each row’s position and select Record. Button inputs only need binding.</p><div id="multiChannels"></div>
 <p>首次啟用 USB 或更改配對時需要校準。已儲存的配對和校準可直接重用。<br>Calibrate on first use or after changing a binding. Saved mappings and calibration can be reused.</p>
 <ol style="padding-inline-start:1.5em;line-height:1.45">
 <li>配對四條飛行軸，按「開始校準」。<br>Map the four flight axes, then select Calibrate.</li>
@@ -69,7 +75,7 @@ $('plane').onchange=()=>{
 }
 $('jet').onchange=()=>{engine=jets[$('jet').selectedIndex];reset();$('jet').blur()}
 let cam=3,cx,cy,cz,rc=null,stick=null,signature='',ports=[]
-const rows=['油門 Throttle','副翼 Aileron','升降舵 Elevator','方向舵 Rudder','起落架 Gear','襟翼 Flaps','煞車 Brake']
+const rows=['油門 Throttle','副翼 Aileron','升降舵 Elevator','方向舵 Rudder','起落架 Gear','襟翼 Flaps','煞車 Brake','襟翼收 Up','襟翼半 Half','襟翼全 Full']
 $('view').onchange=()=>{cam=$('view').selectedIndex;$('view').blur()}
 let gaugesVisible=true
 $('inst').onclick=()=>{gaugesVisible=!gaugesVisible;$('inst').setAttribute('aria-pressed',gaugesVisible)}
@@ -87,7 +93,16 @@ let multiRanges=null,restoreMapping=true,axisLearning=null
 function savedMapping(){
  try{
   const saved=JSON.parse(localStorage.getItem('tt-usb-axes'))
-  if(Array.isArray(saved?.map)&&Array.isArray(saved.calibration))return saved
+  if(Array.isArray(saved?.map)&&Array.isArray(saved.calibration)){
+   const legacy=saved.map[5],range=saved.calibration[5]
+   if(legacy?.index!==undefined&&range?.every(Number.isFinite)&&!saved.map.slice(7).some(m=>m?.index!==undefined)){
+    const [low,,high]=range
+    const positions=legacy.rev?[high,(low+high)/2,low]:[low,(low+high)/2,high]
+    positions.forEach((position,i)=>{saved.map[i+7]={...legacy,position};saved.calibration[i+7]=range})
+   }
+   saved.map[5]={axis:-1,rev:false}
+   return saved
+  }
   for(const d of ports){
    const old=JSON.parse(localStorage.getItem('tt4'+d.id))
    if(!Array.isArray(old?.map)||!Array.isArray(old.ranges))continue
@@ -105,19 +120,39 @@ function savedMapping(){
 }
 const multiRows=rows.map((name,i)=>{
  const row=document.createElement('div')
- row.style.cssText='display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0'
+ row.style.cssText='display:'+(i===5?'none':'flex')+';flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0'
  row.innerHTML='<span>'+name+'</span><select aria-label="'+name+' device" style="max-width:43%"></select><select aria-label="'+name+' axis"></select><label><input type=checkbox>反向 Reverse</label><meter min="-1" max="1" style="width:52px"></meter>'
  $('multiChannels').append(row)
  const [device,axis,reverse,meter]=row.querySelectorAll('select,input,meter')
- device.dataset.extra=i>=4?'1':''
+ device.dataset.extra=i===5?'axis':i>=4?'1':''
  device.onchange=()=>{
   restoreMapping=false;multiAxes(device,axis);axis.value='';clearMultiCalibration()
   const d=ports.find(d=>String(d.index)===device.value)
-  axisLearning=d?{device,axis,extra:i>=4,baseAxes:[...d.axes],baseButtons:Array.from(d.buttons,b=>b.pressed)}:null
+  axisLearning=d?{device,axis,extra:i>=4&&i!==5,baseAxes:[...d.axes],baseButtons:Array.from(d.buttons,b=>b.pressed)}:null
   if(d)$('msg').textContent='請只移動「'+name+'」的控制軸或開關。'
  }
  axis.onchange=reverse.onchange=()=>{axisLearning=null;restoreMapping=false;clearMultiCalibration()}
- return {device,axis,reverse,meter}
+ if(i>=7){
+  const record=document.createElement('button')
+  record.textContent='記錄位置 Record'
+  row.append(record)
+  record.onclick=()=>{
+   const binding=multiMap()[i], value=multiRaw([binding])[0]
+   if(binding.button||!Number.isFinite(value)){
+    $('msg').textContent='請先選擇一條軸 · Select an axis first';return
+   }
+   axisLearning=null
+   axis.dataset.position=value.toFixed(3)
+   record.textContent='位置 Position '+axis.dataset.position
+   restoreMapping=false;clearMultiCalibration()
+  }
+  const resetPosition=()=>{
+   delete axis.dataset.position;record.textContent='記錄位置 Record'
+  }
+  device.addEventListener('change',resetPosition)
+  axis.addEventListener('change',resetPosition)
+ }
+ return {row,device,axis,reverse,meter}
 })
 function clearMultiCalibration(){
  multiRanges=null;$('multiCal').textContent='開始校準 Calibrate'
@@ -125,7 +160,7 @@ function clearMultiCalibration(){
 function multiAxes(device,axis){
  const previous=axis.value,d=ports.find(d=>String(d.index)===device.value)
  axis.replaceChildren(new Option('選擇輸入',''),...(d?.axes??[]).map((_,i)=>new Option('軸 '+i,i)))
- if(device.dataset.extra)axis.append(...(d?.buttons??[]).map((_,i)=>new Option('按鈕 '+i,'B'+i)))
+ if(device.dataset.extra&&device.dataset.extra!=='axis')axis.append(...(d?.buttons??[]).map((_,i)=>new Option('按鈕 '+i,'B'+i)))
  if(previous&&Array.from(axis.options).some(o=>o.value===previous))axis.value=previous
 }
 function refreshMulti(){
@@ -144,6 +179,10 @@ function refreshMulti(){
   const d=ports.find(d=>d.id===m?.id&&d.index===m.index)
   if(!d)continue
   device.value=d.index;multiAxes(device,axis);axis.value=m.button?'B'+m.axis:m.axis;reverse.checked=m.rev
+  if(Number.isFinite(m.position)){
+   axis.dataset.position=m.position
+   multiRows[i].row.querySelector('button').textContent='位置 Position '+m.position
+  }
  }
  const map=multiMap(),raw=multiRaw(map)
  if(saved.map.every((m,i)=>m?.index===undefined||map[i]?.id===m.id)
@@ -153,10 +192,11 @@ function refreshMulti(){
  }
 }
 function multiMap(){
- return multiRows.map(({device,axis,reverse})=>{
+ return multiRows.map(({row,device,axis,reverse})=>{
+  if(row.style.display==='none')return {axis:-1,rev:false}
   const d=ports.find(d=>String(d.index)===device.value)
   const button=axis.value.startsWith('B')
-  return {index:d?.index,id:d?.id,axis:axis.value?Number(button?axis.value.slice(1):axis.value):-1,button,rev:reverse.checked}
+  return {index:d?.index,id:d?.id,axis:axis.value?Number(button?axis.value.slice(1):axis.value):-1,button,rev:reverse.checked,position:axis.dataset.position===undefined?undefined:Number(axis.dataset.position)}
  })
 }
 function learnSelectedInput(){
@@ -167,7 +207,7 @@ function learnSelectedInput(){
  const hits=d.axes.flatMap((v,i)=>Math.abs(v-baseAxes[i])>.55?[String(i)]:[])
  if(extra)d.buttons.forEach((button,i)=>{if(button.pressed!==baseButtons[i])hits.push('B'+i)})
  if(hits.length!==1)return
- axis.value=hits[0];axisLearning=null
+ axis.value=hits[0];axis.dispatchEvent(new Event('change'));axisLearning=null
  $('msg').textContent='已配對 '+axis.selectedOptions[0].text+'。請核對反向。'
 }
 function multiRaw(map){
@@ -184,17 +224,23 @@ function multiValues(raw,map,calibration){
  })
 }
 function validMap(map){
- const active=map.filter(m=>m.index!==undefined)
+ const active=map.flatMap((m,i)=>m.index!==undefined?[{...m,row:i}]:[])
+ const compatible=active.every((a,i)=>active.slice(i+1).every(b=>{
+  if(a.index!==b.index||a.axis!==b.axis||a.button!==b.button)return true
+  return a.row>=7&&b.row>=7&&!a.button&&Number.isFinite(a.position)
+   &&Number.isFinite(b.position)&&Math.abs(a.position-b.position)>=.2
+ }))
  return map.slice(0,4).every(m=>m.axis>=0&&m.index!==undefined)
   &&active.every(m=>m.axis>=0)
+  &&(map.slice(7).every(m=>m.index===undefined)||map.slice(7).every(m=>m.index!==undefined&&(m.button||Number.isFinite(m.position))))
   &&new Set(active.map(m=>m.index)).size<=4
-  &&new Set(active.map(m=>m.index+':'+(m.button?'B':'A')+m.axis)).size===active.length
+  &&compatible
 }
 function validRanges(map,raw,calibration){
  return map.every((m,i)=>{
   if(m.index===undefined)return i>=4
   const [l,c,r]=calibration[i]??[]
-  return Number.isFinite(raw[i])&&(m.button?i>=4:r-l>=.2&&(i<1||i>3||min(c-l,r-c)>=.07))
+  return Number.isFinite(raw[i])&&(m.button||Number.isFinite(m.position)?i>=4:r-l>=.2&&(i<1||i>3||min(c-l,r-c)>=.07))
  })
 }
 $('multiCal').onclick=()=>{
@@ -223,6 +269,13 @@ $('multiOn').onclick=()=>{
  try{localStorage.setItem('tt-usb-axes',JSON.stringify(rc))}catch{}
  $('power').disabled=true;$('usb').textContent='● USB 已啟用';$('radio').close()
  if(!status)toggle(true)
+}
+function flapPosition(map,raw,values){
+ const matches=map.slice(7,10).map((m,i)=>{
+  const selected=Number.isFinite(m.position)?Math.abs(raw[i+7]-m.position)<.095:values[i+7]>.35
+  return selected?i:-1
+ }).filter(i=>i>=0)
+ return matches.length===1?matches[0]:null
 }
 function axisMapped(i){return rc?.map[i]?.index!==undefined}
 let route=[],leg=0,signIn=1,southJoinPending=false,nextSouthPlan=0
@@ -332,18 +385,18 @@ if(depth<1)return null
 let f=lens*H*.5/depth
 return [W/2+dot(r,right)*f,H/2-dot(r,top)*f,f]
 }
-ctx.save();ctx.shadowColor='#042438';ctx.shadowBlur=4
+ctx.save();ctx.shadowColor='#042438';ctx.shadowBlur=4;const color=routeColor()
 let prev=null
 for(let i=leg;i<route.length;i++){
 let a=project(route[i].pos)
-if(a&&prev){ctx.strokeStyle='#5eeaff';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(...prev.slice(0,2));ctx.lineTo(a[0],a[1]);ctx.stroke()}
+if(a&&prev){ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(...prev.slice(0,2));ctx.lineTo(a[0],a[1]);ctx.stroke()}
 prev=a
 }
 ctx.setLineDash([])
 for(let i=route.length-1;i>=leg;i--){
 if((i-leg)%3)continue;let a=project(route[i].pos);if(!a)continue
 let [u,w,f]=a
-ctx.strokeStyle=i===leg?'#ffdb65':'#74f8ff';ctx.lineWidth=i===leg?3:1.6
+ctx.strokeStyle=color;ctx.lineWidth=i===leg?3:1.6
 ctx.beginPath();ctx.arc(u,w,clamp(f*2.6,4,Math.min(H*.2,100)),0,tau);ctx.stroke()
 }
 ctx.restore()
@@ -361,7 +414,7 @@ function poll(){
   stick=multiValues(raw,rc.map,rc.calibration);t=(stick[0]+1)/2
   if(!$('radio').open&&run){
    if(axisMapped(4)&&Math.abs(stick[4])>.15&&(stick[4]>0||y-land(x,z)>.4))setGear(stick[4]>0)
-   if(axisMapped(5))flap=stick[5]<-1/3?0:stick[5]>1/3?2:1
+   if(axisMapped(7))flap=flapPosition(rc.map,raw,stick)??flap
   }
   return
  }
@@ -390,7 +443,7 @@ function instruments(){
 }
 
 
-const gl=c.getContext('webgl',{antialias:true,alpha:false})
+const gl=c.getContext('webgl',{antialias:true,alpha:false,xrCompatible:true})
 if(!gl){$('warn').textContent='請開啟硬件加速。 Enable hardware acceleration in Chrome or Edge.';throw Error('WebGL')}
 const add=(a,b)=>a.map((e,i)=>e+b[i]),mul=(a,k)=>a.map(e=>e*k),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,e,i)=>s+e*b[i],0),unit=a=>mul(a,1/max(1e-8,hypot(...a))),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x],up=[0,1,0],clamp=(x,a,b)=>min(b,max(a,x))
 const prog=gl.createProgram()
@@ -399,9 +452,13 @@ shader(gl.VERTEX_SHADER,`attribute vec3 pos,col;
 uniform vec3 eye,right,top,look,origin,X,Y,Z;
 uniform vec2 lens;
 varying vec3 tint,wp;
+uniform bool stereo;
+uniform mat4 eyeProjection;
 void main(){
 wp=origin+pos.x*X+pos.y*Y+pos.z*Z;vec3 d=wp-eye;
-float z=dot(d,look);gl_Position=vec4(dot(d,right)*lens.x,dot(d,top)*lens.y,z*1.00002-.18,z);
+float z=dot(d,look);gl_Position=stereo
+ ?eyeProjection*vec4(dot(d,right),dot(d,top),-z,1.)
+ :vec4(dot(d,right)*lens.x,dot(d,top)*lens.y,z*1.00002-.18,z);
 tint=col;}`)
 shader(gl.FRAGMENT_SHADER,`precision highp float;
 varying vec3 tint,wp;
@@ -516,6 +573,104 @@ cockpitCanvas.id='cockpit'
 cockpitCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
 c.after(cockpitCanvas)
 const cockpitContext=cockpitCanvas.getContext('2d')
+let headSession=null,headYaw=0,headPitch=0,headModel=null
+const faceVersion='0.10.21'
+function headStatus(text){
+ $('headStatus').textContent=text
+ $('headStatus').hidden=!text
+}
+function loadHeadModel(){
+ if(!headModel){
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+faceVersion
+  headModel=import(base+'/vision_bundle.mjs').then(async({FilesetResolver,FaceLandmarker})=>{
+   const files=await FilesetResolver.forVisionTasks(base+'/wasm')
+   return FaceLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
+    runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true
+   })
+  }).catch(error=>{headModel=null;throw error})
+ }
+ return headModel
+}
+function stopHead(message=''){
+ const session=headSession
+ headSession=null
+ if(session){
+  session.stream?.getTracks().forEach(track=>track.stop())
+  session.video.pause();session.video.srcObject=null
+ }
+ headYaw=headPitch=0
+ $('head').textContent='頭追 Head tracking';$('head').setAttribute('aria-pressed','false')
+ $('headCenter').hidden=true;$('headCenter').disabled=true
+ headStatus(message)
+}
+$('head').onclick=async()=>{
+ if(headSession){stopHead();return}
+ if(!navigator.mediaDevices?.getUserMedia){
+  headStatus('請用 HTTPS 網址開啟頭追 · Use the HTTPS site');return
+ }
+ const video=document.createElement('video')
+ video.muted=true;video.playsInline=true
+ const session={video,stream:null,model:null,neutral:null,pose:null,last:-Infinity,videoTime:-1}
+ headSession=session
+ $('head').textContent='關閉頭追 Stop tracking';$('head').setAttribute('aria-pressed','true')
+ headStatus('等待鏡頭權限 · Waiting for camera')
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+   facingMode:'user',width:{ideal:480},height:{ideal:360}
+  }})
+  if(headSession!==session){stream.getTracks().forEach(track=>track.stop());return}
+  session.stream=stream;video.srcObject=stream
+  stream.getVideoTracks().forEach(track=>track.addEventListener('ended',()=>{
+   if(headSession===session)stopHead('鏡頭已中斷 · Camera disconnected')
+  }))
+  await video.play()
+  if(headSession!==session)return
+  headStatus('載入頭追模型 · Loading head tracking')
+  const model=await loadHeadModel()
+  if(headSession!==session)return
+  session.model=model
+  $('view').selectedIndex=cam=3
+  $('headCenter').hidden=false
+  headStatus('請面向鏡頭 · Face the camera')
+ }catch(error){
+  if(headSession===session)stopHead(error.name==='NotAllowedError'?
+   '未取得鏡頭權限 · Camera permission denied':'無法啟動鏡頭或模型 · Camera or model unavailable')
+ }
+}
+$('headCenter').onclick=()=>{
+ if(!headSession?.pose)return
+ headSession.neutral=headSession.pose
+ headYaw=headPitch=0
+}
+addEventListener('pagehide',()=>stopHead())
+function headPose(matrix){
+ return [atan2(matrix[8],matrix[10]),atan2(matrix[9],hypot(matrix[8],matrix[10]))]
+}
+function updateHead(now){
+ const session=headSession
+ if(!session?.model||session.video.readyState<2||now-session.last<50||session.video.currentTime===session.videoTime)return
+ session.last=now;session.videoTime=session.video.currentTime
+ try{
+  const matrix=session.model.detectForVideo(session.video,now).facialTransformationMatrixes[0]?.data
+  if(!matrix){
+   session.pose=null
+   headYaw*=.72;headPitch*=.72
+   $('headCenter').disabled=true
+   headStatus('未偵測到人臉 · Face not detected')
+   return
+  }
+  session.pose=headPose(matrix)
+  session.neutral??=session.pose
+  const yaw=clamp(angle(session.neutral[0]-session.pose[0])*2,-1.15,1.15)
+  const pitch=clamp(angle(session.pose[1]-session.neutral[1])*1.7,-.65,.65)
+  headYaw+=(yaw-headYaw)*.32;headPitch+=(pitch-headPitch)*.32
+  if($('headCenter').disabled){
+   $('headCenter').disabled=false
+   headStatus('')
+  }
+ }catch{stopHead('頭追已停止 · Tracking stopped')}
+}
 function drawCockpit(W,H){
   cockpitCanvas.hidden=cam!==3
   if(cam!==3)return
@@ -530,7 +685,8 @@ function drawCockpit(W,H){
   const footerTop=document.querySelector('footer').getBoundingClientRect().top
   const panelWidth=Math.min(W*.40,H*.72,440)
   const panelHeight=panelWidth*.39
-  const left=(W-panelWidth)/2,top=Math.max(H*.57,footerTop-panelHeight-8)
+  const coachHeight=cue.hidden?0:cue.offsetHeight+3
+  const left=(W-panelWidth)/2,top=Math.max(0,footerTop-panelHeight-coachHeight-8)
   d.save();d.translate(left,top);d.scale(panelWidth/480,panelWidth/480)
 
   const casing=d.createLinearGradient(0,0,0,187)
@@ -594,7 +750,7 @@ $('power').value=t*100
 $('go').onclick=()=>{audioStart();waitingForThrottle=false;if(retry){retry=0;reset();return}if(status)reset();if(rc&&!run&&!flying&&t>.12){$('warn').textContent='先收低油門 Lower throttle';touch='先收低油門 Lower throttle';return}if(touch==='先收低油門 Lower throttle')touch='';toggle(!run)}
 $('reset').onclick=reset
 $('gear').onclick=()=>{if(!axisMapped(4)&&flying)setGear(!gear)}
-$('flap').onclick=()=>{if(!axisMapped(5))flap=(flap+1)%3}
+$('flap').onclick=()=>{if(!axisMapped(7))flap=(flap+1)%3}
 
 $('power').oninput=e=>t=e.target.value/100
 for(let id of ['start','dir'])$(id).onchange=reset
@@ -604,7 +760,7 @@ onkeydown=e=>{if($('radio').open)return
 if(e.code.startsWith('Arrow'))e.preventDefault();if(!e.repeat){let j={Space:'go',KeyG:'gear',KeyF:'flap',KeyR:'reset'}[e.code];if(j){e.preventDefault();$(j).click()}if(e.code==='KeyC')$('view').selectedIndex=cam=(cam+1)%$('view').options.length}
 K[e.code]=1}
 onkeyup=e=>K[e.code]=0
-onblur=()=>{waitingForThrottle=false;toggle(false);for(let k in K)K[k]=0}
+onblur=()=>{if(vrSession||vrStarting)return;waitingForThrottle=false;toggle(false);for(let k in K)K[k]=0}
 for(let el of document.querySelectorAll('[data-k]')){el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);K[el.dataset.k]=1};el.onlostpointercapture=()=>K[el.dataset.k]=0}
 let sound,muted=false,retry=0,waitingForThrottle=false
 function audioStart(){
@@ -653,63 +809,121 @@ lastPower+=(t-lastPower)*d*2
 if(!flying){finalTime=climbUntil=0;departure=clock}
 if(flying&&(Math.abs(z)>80||Math.abs(b)>.85))finalTime=0
 }
+function approachThrottle(targetSpeed,targetHeight,descent,glideWeight=1){
+ const liftAoA=clamp((9.81/(targetSpeed**2*(k8?1.055:1))-.015-.004*flap)/.104,-.2,.25)
+ const lift=.015+.004*flap+.104*liftAoA
+ const drag=engine.drag*air.drag+.00086*flap+.00055*gear+.16*lift*lift+.045*sin(liftAoA)**2
+ const trim=(drag*targetSpeed**2+9.81*descent/targetSpeed)/engine.force
+ const heightError=targetHeight-y
+ const baseline=clamp(trim,0,1)
+ const speedCorrection=.028*(targetSpeed-v)
+ const verticalCorrection=.035*clamp(descent-q,-1.4,1.4)
+ const heightCorrection=glideWeight*.026*clamp(heightError,-10,10)
+ let correction=heightCorrection+verticalCorrection+speedCorrection
+ // A clear altitude error must also be visible relative to the on-path baseline.
+ if(heightError>1)correction=max(heightCorrection,correction)
+ if(heightError< -1&&v>=targetSpeed-2)correction=min(heightCorrection,correction)
+ return {baseline,target:clamp(baseline+correction,0,1),heightError}
+}
+function joinReference(){
+ let closest=Infinity,height=route[leg].pos[1],descent=0
+ for(let i=max(0,leg-1);i<min(route.length-1,leg+7);i++){
+  const [ax,ay,az]=route[i].pos,[bx,by,bz]=route[i+1].pos
+  const dx=bx-ax,dz=bz-az,length2=dx*dx+dz*dz
+  if(length2<.001)continue
+  const f=clamp(((x-ax)*dx+(z-az)*dz)/length2,0,1)
+  const distance=hypot(x-ax-f*dx,z-az-f*dz)
+  if(distance>=closest)continue
+  closest=distance;height=ay+(by-ay)*f
+  descent=clamp((by-ay)*max(0,(vel[0]*dx+vel[2]*dz)/length2),-2.5,2.5)
+ }
+ return {height,descent}
+}
+const routeThrottleColors={add:'#ffb43f',reduce:'#69cfff',hold:'#76f3a5'}
+function routeColor(){
+ const cue=$('cue'),power=$('cuePower')
+ return !cue.hidden&&!power.hidden?routeThrottleColors[power.dataset.action]??'#ffdb65':'#ffdb65'
+}
+function throttleCue(actual,target){
+ const delta=Math.round(target*100)-Math.round(actual*100)
+ if(delta>6)return {action:'add',label:'↑ 加油 Add'}
+ if(delta<-6||(target===0&&delta<0))return {action:'reduce',label:'↓ 收油 Reduce'}
+ return {action:'hold',label:'＝ 保持 Hold'}
+}
 function landingControls(throttle,elevator){
+ const targetThrottle=typeof throttle==='number'?throttle:throttle.target
+ const reference=typeof throttle==='number'?'':'　｜　基準 Base '+Math.round(throttle.baseline*100)+'%　｜　高度偏差 '+(-throttle.heightError).toFixed(1)+' m'
  const input=pull>.04?'拉 '+Math.round(pull*100)+'%':pull<-.04?'推 '+Math.round(-pull*100)+'%':'中位'
- return '\n油門 '+Math.round(t*100)+'% → '+throttle+'　｜　升降舵 '+input+' → '+elevator
+ const target=throttleCue(t,targetThrottle)
+ return {action:target.action,power:'油門 '+Math.round(t*100)+'%　｜　目標 Target '+Math.round(targetThrottle*100)+'%'+reference+'　｜　'+target.label,
+  elevator:'升降舵 '+input+' → '+elevator}
 }
 function teach(){
 let el=$('cue')
 if(idx('coach')||!run||status){el.hidden=true;return}
-let end=111.5-x*Math.sign(vel[0]||fw[0]),agl=max(0,y-land(x,z)),phase,msg,controls=''
+let end=111.5-x*Math.sign(vel[0]||fw[0]),agl=max(0,y-land(x,z)),phase,msg,controls=null
 function say(a,b){phase=a;msg=b}
 if(!flying){
 if(touch.startsWith('接地')){
  say('落地滑行 Rollout',v<.8?'已停穩 · Stopped':'按住 B 煞車 · Hold B to brake')
- controls=landingControls('收到底','回中')
+ controls=landingControls(0,'回中')
 }
 else if(end<32&&v<engine.vr)say('跑道不足 Short runway','收油煞車 · Cut power and brake')
 else if(v>=engine.vr)say('抬頭 Rotate','輕拉升降舵 · Gently pitch up')
 else if(Math.abs(z)>4)say('滑跑 Roll','用方向舵修正回中線 · Steer to centreline')
 else say(t>.18||v>2?'起飛滑跑 Takeoff':'準備 Ready',pull>.18?'先放鬆升降舵 · Ease elevator until rotation':'逐步加油，保持直線 · Add power and track straight')
+}else if(touch.startsWith('重著陸彈跳')&&y<3&&clock<finalTime&&!stall){
+ say('重著陸彈跳 Bounce','穩住機翼及姿態 · Keep wings level and hold attitude')
+ controls=landingControls(q< -2?approachThrottle(engine.vr*1.2,y,-.7):0,'小幅修正，避免猛拉')
 }else if(stall){
  say('失速警示 Stall','減小攻角 · Reduce angle of attack')
- if(clock<finalTime||route.length)controls=landingControls('平順加油','放鬆拉桿，減小攻角')
+ if(clock<finalTime||route.length)controls=landingControls(1,'放鬆拉桿，減小攻角')
 }
 else if(agl<3&&q<-.6&&Math.abs(x)>114)say('地形警示 Terrain','加油並平穩爬升 · Add power and climb smoothly')
 else if(clock<climbUntil){
  say('復飛 Go-around',q<.4?'保持機翼水平，平穩爬升 · Level wings and climb':'確認持續爬升再收輪 · Confirm climb before gear up')
- controls=landingControls('平順加油','保持爬升姿態')
+ controls=landingControls(1,'保持爬升姿態')
 }
 else if(southJoinPending)say('南面進場 South join','先飛到跑道南面並調整航向 · Move to the south side to join')
 else if(route.length&&(!route[leg].name.includes('Final')||Math.abs(z)>30||vel[0]*signIn<0)){
 let [a,height,c]=route[min(leg+2,route.length-1)].pos,delta=angle(atan2(c-z,a-x)+h)
 say(route[leg].name+' · '+(signIn>0?'259°':'079°'),(Math.abs(delta)<.1?'保持航向 Hold':delta>0?'右轉 Right':'左轉 Left')+' · '+Math.round(hypot(a-x,c-z))+' m · 目標 ALT '+height.toFixed(0)+' m')
-controls=landingControls(v<engine.vr*1.16?'稍加油，保持空速':'保持空速','小幅修正，保持進場姿態')
+const reference=joinReference()
+controls=landingControls(approachThrottle(engine.vr*1.22,reference.height,reference.descent),'小幅修正，保持進場姿態')
 }
 else if(clock<finalTime||route.length){
 let dist=max(0,Math.abs(x)-111.5),offset=z+vel[2]*min(3,dist/max(8,Math.abs(vel[0]))),target=4+.06*dist
-const slow=v<engine.vr*1.16,low=dist>0&&y<target-2.5,high=dist>0&&y>target+3
-controls=landingControls(slow||low?'稍加油':high?'略收油':'保持',slow?'放鬆拉桿，避免失速':'小幅修正，保持進場姿態')
+const finalSpeed=max(engine.vr*1.2,Math.sqrt(9.81/((.015+.004*flap+.104*.15)*(k8?1.055:1))))
+const slow=v<finalSpeed-2
+controls=landingControls(approachThrottle(finalSpeed,(dist>0?target:max(1.4,4-.06*(111.5+x*Math.sign(vel[0])))),-clamp(Math.abs(vel[0])*.06,.7,2.2),clamp((dist+max(0,y-2)*4)/40,.35,1)),slow?'放鬆拉桿，避免失速':'小幅修正，保持進場姿態')
 if(y<0&&x>111.5||q< -3&&y<7||Math.abs(z)>10&&dist<22||!gear&&y<4){
  say('進場不穩 Unstable','建議復飛 · Go around')
- controls=landingControls('平順加油','建立爬升姿態')
+ controls=landingControls(1,'建立爬升姿態')
 }
 else if(!gear)say('進場 Approach','按 G 放輪 · G to lower gear')
-else if(y<1.35&&Math.abs(x)<111.5&&q<0){
- say('拉平 Flare','看向跑道遠端 · Look toward the far end')
- controls=landingControls('逐步收油','輕拉，減慢下降')
+else if(Math.abs(x)<111.5&&Math.abs(z)<8&&Math.abs(vel[2])<Math.abs(vel[0])*.25&&q<-.15&&y<=clamp(.65-q*(.48+engine.tau*.12),.85,1.9)){
+ say('現在拉平 FLARE NOW','看跑道遠端，輕拉升降舵 · Look ahead and ease back')
+ controls=landingControls(0,'輕拉，減慢下降')
 }
 else if(Math.abs(offset)>4&&dist>15)say('對正 Align',offset*vel[0]>0?'向左修正 · Correct left':'向右修正 · Correct right')
-else if(dist>0&&y<target-2.5)say('偏低 Low','稍加油，減慢下降 · Add power to slow descent')
-else if(dist>0&&y>target+3)say('偏高 High','略收油，保持空速 · Ease power, maintain airspeed')
+else if(dist>0&&y<target-2.5)say('偏低 Low','留意下滑率 · Monitor descent rate')
+else if(dist>0&&y>target+3)say('偏高 High','保持進場空速 · Maintain approach speed')
 else if(x>111.5)say('西端進場 West final','以跑道高度為準 · Aim at the runway, not the slope')
-else say('降落 Landing',dist>0?'保持中線及下降率 · Hold centreline and descent':'看向遠端，準備拉平 · Look ahead and prepare to flare')
+else say('降落 Landing',dist>0?'保持中線及下降率 · Hold centreline and descent':'保持下降，等待拉平提示 · Hold descent and wait for flare cue')
 }else if(y<15&&q>.3&&clock-departure<14)say('爬升 Climb',gear&&y>5?'按 G 收輪 · G to retract gear':'平穩爬升 · Maintain a steady climb')
 else if(q<-.8)say('下降 Descent','留意離地高度 · Monitor ground clearance')
 else say('巡航 Cruise','留意姿態及空速 · Check attitude and speed')
 el.hidden=false
-let line=phase+'　·　離地 AGL '+agl.toFixed(1)+' m\n'+msg+controls
-if(el.textContent!==line)el.textContent=line
+const message=$('cueMessage'),power=$('cuePower'),elevator=$('cueElevator')
+const line=phase+'　·　離地 AGL '+agl.toFixed(1)+' m\n'+msg
+if(message.textContent!==line)message.textContent=line
+power.hidden=!controls
+if(controls){
+ if(power.dataset.action!==controls.action)power.dataset.action=controls.action
+ if(power.textContent!==controls.power)power.textContent=controls.power
+}
+const elevatorLine=controls?.elevator??''
+if(elevator.textContent!==elevatorLine)elevator.textContent=elevatorLine
 }
 
 function step(d){
@@ -721,7 +935,7 @@ observe(d,elev);guidance();spool+=(t-spool)*(1-Math.exp(-d/engine.tau))
 wind=[[0,0,0],[-3,0,0],[0,0,-4],[1.4*sin(clock),.45*sin(2*clock),3+1.5*cos(clock*.87)]][idx('wind')]
 let rel=sub(vel,wind),speed=hypot(...rel),along=dot(rel,fw),aoa=atan2(-dot(rel,axisUp),max(1,along)),side=dot(rel,rt),control=clamp(speed/16,.05,1.3)
 let assisted=!idx('assist'),bank=atan2(-rt[1],axisUp[1]),pitch=Math.asin(clamp(fw[1],-1,1))
-let targets=[flying?(assisted?(roll*1.26-bank)*3.6:roll*4.7*air.roll/4)*control:0,
+let targets=[flying?(assisted?(roll*1.26-bank)*3.6:roll*4.7*air.roll/4)*control:-bank*5,
 flying?(assisted?(elev*.62+.022-pitch)*3.2:elev*1.55*air.pitch/3-(aoa-(gear&&flap?(k8?.078:.084):0))*.75)*control:((speed>engine.vr*.89?max(0,elev)*.21:0)-pitch)*7,
 flying?rud*.73+side*.52/max(1,speed/18)+sin(bank)*9.81/max(12,speed):clamp(speed/6,0,1)*(stick?rud:rud+roll)*.83]
 rates=rates.map((r,i)=>r+(targets[i]-r)*d*(k8?6:8))
@@ -745,8 +959,19 @@ x+=d*vel[0];z+=d*vel[2];y+=d*vel[1];q=vel[1];v=speed
 if(y<=land(x,z)){
 y=land(x,z)
 if(flying){
-if(!gear||q< -3.2||Math.abs(b)>.28||p<-.13||Math.abs(z)>10.5||Math.abs(x)>111.5)return stop(!gear?'未放起落架 Gear up':Math.abs(z)>10.5||Math.abs(x)>111.5?'跑道外着陸 Off-runway landing':'硬着陸 Hard landing · '+q.toFixed(1)+' m/s')
-touch='接地 Touchdown '+q.toFixed(1)+' m/s　按 B 煞車 Hold B to brake';flying=false;clearRoute();rates=[0,0,0];rt=[sin(h),0,cos(h)];fw=[cos(h),0,-sin(h)];axisUp=up
+if(!gear)return stop('未放起落架 Gear up')
+if(Math.abs(z)>10.5||Math.abs(x)>111.5)return stop('跑道外着陸 Off-runway landing')
+if(Math.abs(b)>.28||p<-.13)return stop('機翼或機頭觸地 Wing or nose strike')
+if(q< -3.2){
+ const impact=q
+ vel[0]*=.92;vel[2]*=.92
+ vel[1]=q=min(3.6,-impact*.42)
+ y+=.002
+ touch='重著陸彈跳 Bounce · '+(-impact).toFixed(1)+' m/s'
+ finalTime=max(finalTime,clock+3)
+ return
+}
+touch='接地 Touchdown '+q.toFixed(1)+' m/s　按 B 煞車 Hold B to brake';flying=false;clearRoute();rates=[0,0,0]
 }
 vel[1]=q=0
 }
@@ -761,18 +986,26 @@ let m=$('radar').getContext('2d')
 m.setTransform(1,0,0,1,0,0);m.fillStyle='#102735';m.fillRect(0,0,400,400);m.font='bold 23px monospace';m.fillStyle='#fff';m.fillText('北 N ↑',16,33);m.fillStyle='#ffdf81';if(route.length&&!idx('coach'))m.fillText(signIn>0?'東端 East → 259°':'西端 West → 079°',137,33)
 m.translate(200,200);m.rotate(-.192);let k=min(1.2,178/max(route.length?Math.max(350,...route.map(n=>hypot(n.pos[0],n.pos[2]))):1,hypot(x,z)));m.scale(-k,-k);m.fillStyle='#728388';m.fillRect(-111,-10.5,222,21);if(route.length&&!idx('coach')){
 m.beginPath();for(let i=leg;i<route.length;i++){let [a,,c]=route[i].pos;m.lineTo(a,c)}
-m.strokeStyle='#63d9ff';m.lineWidth=4/k;m.stroke()
-for(let i=leg;i<route.length;i++){if((i-leg)%4)continue;let [a,,c]=route[i].pos;m.beginPath();m.arc(a,c,(i===leg?10:5)/k,0,tau);m.fillStyle=i===leg?'#ffdb65':'#74f8ff';m.fill()}}
+m.strokeStyle=routeColor();m.lineWidth=4/k;m.stroke()
+for(let i=leg;i<route.length;i++){if((i-leg)%4)continue;let [a,,c]=route[i].pos;m.beginPath();m.arc(a,c,(i===leg?10:5)/k,0,tau);m.fillStyle=m.strokeStyle;m.fill()}}
 m.strokeStyle='#74edce';m.lineWidth=2/k;m.beginPath();trail.forEach(([i,j])=>m.lineTo(i,j));m.stroke();m.translate(x,z);m.rotate(-h);m.scale(1/k,1/k);m.fillStyle='#ffc552';m.beginPath();m.moveTo(16,0);m.lineTo(-10,9);m.lineTo(-6,0);m.lineTo(-10,-9);m.fill()
 }
-function draw(){teach();
+function draw(){teach()
+ if(!$('cue').hidden){
+  const footerTop=document.querySelector('footer').getBoundingClientRect().top
+  document.body.style.setProperty('--coach-bottom',Math.round(innerHeight-footerTop+5)+'px')
+  document.body.style.setProperty('--coach-height',$('cue').offsetHeight+'px')
+ }
 if(touch==='先收低油門 Lower throttle'&&t<=.12)touch='';let W=innerWidth,H=innerHeight
 if(c.width!==W||c.height!==H){c.width=W;c.height=H;gl.viewport(0,0,W,H)}
 let center=[x,y+.237,z],eye,look,topV=up,zoom=1.55
 if(cam===0){eye=[0,1.65,15];look=unit(sub(center,eye));zoom=clamp(hypot(...sub(center,eye))*.13,2.8,24)}
 if(cam===1||cam===3){
  eye=add(center,add(mul(fw,cam===3?.25:.48),mul(axisUp,.27)))
- look=unit(add(fw,mul(axisUp,-.115)));topV=axisUp;zoom=cam===3?1.15:1.28
+ const yaw=cam===3?headYaw:0,pitch=(cam===3?headPitch:0)-.115
+ const forward=add(mul(fw,cos(yaw)),mul(rt,sin(yaw)))
+ look=unit(add(mul(forward,cos(pitch)),mul(axisUp,sin(pitch))))
+ topV=axisUp;zoom=cam===3?1.15:1.28
 }
 if(cam===2){eye=add(add(center,mul(fw,-4.9)),[0,1.24,0]);eye[1]=max(land(eye[0],eye[2])+.5,eye[1]);look=unit(add(sub(center,eye),[0,.32,0]));zoom=1.7}
 let right=unit(cross(look,topV))
@@ -789,12 +1022,82 @@ drawRoute(eye,right,look,zoom)
 $('warn').textContent=(retry&&performance.now()<retry?status+' · 自動重飛 Restart '+Math.ceil((retry-performance.now())/1000)+'s':status)||(stall?'攻角過大 · 放鬆升降舵 High AoA · Ease elevator':idx('coach')&&!flying&&v>engine.vr&&!touch?'輕拉升降舵 Gently pitch up':idx('coach')&&flying&&y<8&&q<-.4&&!gear?'放起落架 Lower gear':(idx('coach')||!run||!touch.startsWith('接地')?touch:''))
 $('stats').textContent=(run?'● 飛行中 Flying':'Ⅱ 已暫停 Paused')+'　'+(idx('assist')?'手動 Manual':'回平 Level')+'\n'+(3.6*v).toFixed(0)+' km/h　'+y.toFixed(1)+' m　'+hypot(x,z-15).toFixed(0)+' m 距離 Range'
 $('pct').textContent=Math.round(t*100)+'%';$('power').value=t*100
-$('flap').disabled=axisMapped(5);$('flap').textContent='襟翼 Flaps '+['收 Up','半 Half','全 Full'][flap];$('gear').disabled=!!axisMapped(4);$('gear').textContent=(axisMapped(4)?'USB ':'')+'輪 Gear '+(gear?'放 Down':'收 Up')
+$('flap').disabled=axisMapped(7);$('flap').textContent='襟翼 Flaps '+['收 Up','半 Half','全 Full'][flap];$('gear').disabled=!!axisMapped(4);$('gear').textContent=(axisMapped(4)?'USB ':'')+'輪 Gear '+(gear?'放 Down':'收 Up')
 }
-function frame(now){let dt=min(.1,(now-last)/1000);last=now;poll();autoResume();while(dt>0&&run){let d=min(.008,dt);step(d);dt-=d}audioUpdate();draw();requestAnimationFrame(frame)}
+function tick(now){let dt=min(.1,(now-last)/1000);last=now;updateHead(now);poll();autoResume();while(dt>0&&run){let d=min(.008,dt);step(d);dt-=d}audioUpdate()}
+function frame(now){
+ if(vrSession)return
+ tick(now);draw();desktopFrame=requestAnimationFrame(frame)
+}
+let vrSession=null,vrStarting=false,vrSpace=null,vrOrigin=null,desktopFrame=null
+const vrButton=$('vr'),vrStatus=$('vrStatus')
+if(navigator.xr){
+ navigator.xr.isSessionSupported('immersive-vr').then(supported=>{
+  vrButton.hidden=!supported
+ }).catch(()=>{})
+}
+function vrMessage(message){
+ vrStatus.hidden=!message;vrStatus.textContent=message
+}
+function exitVR(session){
+ if(vrSession!==session)return
+ vrSession=vrSpace=vrOrigin=null;last=performance.now()
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,c.width,c.height)
+ gl.uniform1i(U('stereo'),0)
+ toggle(false);for(const key in K)K[key]=0
+ desktopFrame=requestAnimationFrame(frame)
+}
+vrButton.onclick=async()=>{
+ if(vrStarting||vrSession)return
+ vrStarting=true;vrButton.disabled=true;vrMessage('')
+ let session
+ try{
+  session=await navigator.xr.requestSession('immersive-vr')
+  await gl.makeXRCompatible()
+  const layer=new XRWebGLLayer(session,gl,{alpha:false})
+  session.updateRenderState({baseLayer:layer,depthNear:.09,depthFar:3000})
+  vrSpace=await session.requestReferenceSpace('local')
+  vrOrigin=null;last=performance.now()
+  session.addEventListener('end',()=>exitVR(session),{once:true})
+  vrSpace.addEventListener('reset',()=>{vrOrigin=null})
+  stopHead();vrSession=session;cancelAnimationFrame(desktopFrame)
+  session.requestAnimationFrame(vrFrame)
+ }catch{
+  if(session)await session.end().catch(()=>{})
+  vrMessage('未能啟動 VR · Unable to start VR')
+ }finally{vrStarting=false;vrButton.disabled=false}
+}
+function xrVector(a,b,c){
+ return add(add(mul(rt,a),mul(axisUp,b)),mul(fw,-c))
+}
+function vrFrame(now,frame){
+ const session=frame.session
+ if(session!==vrSession)return
+ session.requestAnimationFrame(vrFrame)
+ const pose=frame.getViewerPose(vrSpace)
+ if(!pose||session.visibilityState!=='visible'){last=now;return}
+ const layer=session.renderState.baseLayer
+ if(!vrOrigin)vrOrigin=pose.transform.position
+ tick(now)
+ const base=add([x,y+.237,z],add(mul(fw,.25),mul(axisUp,.27)))
+ gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer)
+ gl.disable(gl.SCISSOR_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.uniform1i(U('stereo'),1);gl.uniform1f(U('dusk'),idx('sun'))
+ for(const view of pose.views){
+  const viewport=layer.getViewport(view),m=view.transform.matrix
+  const eye=add(base,xrVector(m[12]-vrOrigin.x,m[13]-vrOrigin.y,m[14]-vrOrigin.z))
+  const right=xrVector(m[0],m[1],m[2]),top=xrVector(m[4],m[5],m[6])
+  const look=xrVector(-m[8],-m[9],-m[10])
+  gl.viewport(viewport.x,viewport.y,viewport.width,viewport.height)
+  vec('eye',eye);vec('look',look);vec('right',right);vec('top',top)
+  gl.uniformMatrix4fv(U('eyeProjection'),false,view.projectionMatrix)
+  skybox(eye);world()
+ }
+}
 document.addEventListener('pointerdown',audioStart,{once:true})
 document.addEventListener('keydown',audioStart,{once:true})
-reset();requestAnimationFrame(frame)
+reset();desktopFrame=requestAnimationFrame(frame)
 </script></html>
 
 
