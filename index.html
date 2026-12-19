@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>大棠飛場 | Tai Tong RC · 1.5 試用版</title>
+<!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>大棠飛場 | Tai Tong RC V1.5 試用版</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#213843;color:#f7fbff;font:14px system-ui;overflow:hidden;user-select:none}#sky{position:absolute;width:100%;height:100%}header,footer,#tools,#panel,#dash,#stats,#warn{position:absolute}header,footer,#tools{display:flex;gap:7px;align-items:center}header{top:18px;left:2%;right:2%}header strong{font-size:21px;margin-right:auto;text-shadow:0 1px 4px #001827,0 2px 10px #001827}small{display:block;font:11px monospace;letter-spacing:2px}button,select,dialog,#panel,footer,#stats{border:1px solid #ffffff24;border-radius:10px;background:#10232deF;color:white;padding:10px 14px;font:bold 14px system-ui}button,select{cursor:pointer;touch-action:none}button:hover,button:active{background:#286572}#go{background:#ffca59;color:#1e262d}#tools{left:2%;top:82px;flex-wrap:wrap}#panel{right:2%;top:82px;width:295px;line-height:1.7;max-height:65vh;overflow:auto}summary{cursor:pointer}#panel label{display:flex;justify-content:space-between;margin-top:8px;align-items:center}#panel select{padding:5px;background:#26434e}#panel p{color:#adcad0;font-weight:400}#dash{width:min(335px,42vw,53vh);left:50%;transform:translateX(-50%);bottom:94px;pointer-events:none}#stats{left:2%;bottom:94px;line-height:1.7;font-family:monospace;white-space:pre-line}#warn{top:25%;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:8px;background:#812e18e8;pointer-events:none}#warn:empty{display:none}footer{left:2%;right:2%;bottom:17px;justify-content:space-between}input{accent-color:#ffca59;vertical-align:middle}#pad{display:flex;gap:3px}#pad button,footer button{background:#294451;padding:8px 12px}#pad button:active{background:#ab672c}dialog{width:min(490px,96vw);padding:20px}dialog::backdrop{background:#06192299}dialog button,dialog select{background:#244752}#channels>div{display:grid;grid-template-columns:65px 1fr 75px 75px;align-items:center;margin:5px 0}meter{width:95%}#msg,#dev{color:#ffd581;overflow-wrap:anywhere}
 @media(max-width:1140px){#hint{display:none}#panel{top:136px}#stats{font-size:11px}}
@@ -65,7 +65,7 @@ body.xr-overlay button,body.xr-overlay select,body.xr-overlay input{pointer-even
 <button id="multiCal">開始校準 Calibrate</button> <button id="multiOn">啟用 USB Enable</button>
 <p id="msg"></p><button id="off">改用鍵盤 Keyboard</button> <button id="close">關閉 Close</button></dialog>
 <details id="camPanel" open hidden><summary>鏡頭預覽 Camera</summary><video id="cameraPreview" muted playsinline></video><select id="lensChoice" aria-label="鏡頭 Camera"></select></details>
-<div id="dlNote" hidden><a id="dlLink" download="TaiTongRC-Trial-Offline.html">另存離線版 Save offline HTML</a>　<button id="dlClose">×</button><br>若未下載，右鍵另存連結或按 Ctrl+S 選「僅 HTML」。<br>If blocked, save the link or use Ctrl+S (HTML only).</div>
+<div id="dlNote" hidden><a id="dlLink" download="TaiTongRC-Offline.html">另存離線版 Save offline HTML</a>　<button id="dlClose">×</button><br>若未下載，右鍵另存連結或按 Ctrl+S 選「僅 HTML」。<br>If blocked, save the link or use Ctrl+S (HTML only).</div>
 <script type="text/plain" id="license">MediaPipe Tasks Vision 0.10.21 © Google. Face Landmarker float16 v1, Google MediaPipe.
 Apache License
                            Version 2.0, January 2004
@@ -934,18 +934,34 @@ function canopyHeight(x,z){
  return height
 }
 const point=(x,z)=>[x,land(x,z),z]
-for(let i=-1050;i<1050;i+=15)for(let j=-1050;j<1050;j+=15){
-let k=hypot(i,j*1.36)<175?[.43,.5,.24]:mul([.19,.35,.21],.67+rnd()*.45)
-let cuts=i===105?[105,111.5,120]:i===-120?[-120,-111.5,-105]:[i,i+15];for(let n=1;n<cuts.length;n++){let l=cuts[n-1],r=cuts[n];quad(point(l,j),point(r,j),point(r,j+15),point(l,j+15),k)}}
-function crown(x,y,z,r,k){
-let ring=[];for(let i=0;i<6;i++)ring.push([x+r*cos(i*PI/3),y+r*(.1+rnd()*.35),z+r*sin(i*PI/3)])
-for(let i=0;i<6;i++){let a=ring[i],b=ring[(i+1)%6];tri(a,b,[x,y+r*1.42,z],mul(k,.91+.23*rnd()));tri(a,b,[x,y-r,z],mul(k,.68+.18*rnd()))}}
+function terrainMesh(step){
+ for(let i=-1050;i<1050;i+=step)for(let j=-1050;j<1050;j+=step){
+  const k=hypot(i,j*1.36)<175?[.43,.5,.24]:mul([.19,.35,.21],.84+.13*sin(i*.17+j*.11))
+  const cuts=[i,...[-111.5,111.5].filter(x=>x>i&&x<i+step),i+step]
+  for(let n=1;n<cuts.length;n++){
+   const l=cuts[n-1],r=cuts[n]
+   quad(point(l,j),point(r,j),point(r,j+step),point(l,j+step),k)
+  }
+ }
+ return mesh()
+}
+const terrain=terrainMesh(15)
+let detailedTerrain=null,detailedTrees=null
+const treeModels=[]
+// Keep the existing random layout, including the draws formerly used by terrain colours.
+for(let i=-1050;i<1050;i+=15)for(let j=-1050;j<1050;j+=15)if(hypot(i,j*1.36)>=175)rnd()
+function crown(x,y,z,r,k,sides=6){
+let ring=[];for(let i=0;i<sides;i++)ring.push([x+r*cos(i*tau/sides),y+r*(.1+rnd()*.35),z+r*sin(i*tau/sides)])
+for(let i=0;i<sides;i++){let a=ring[i],b=ring[(i+1)%sides];tri(a,b,[x,y+r*1.42,z],mul(k,.91+.23*rnd()));tri(a,b,[x,y-r,z],mul(k,.68+.18*rnd()))}}
 for(let i=0;i<8500;i++){let x=(rnd()-.5)*960,z=(rnd()-.5)*820;if(hypot(x/154,z/72)<1.03||Math.abs(z)<29||(x<-115&&Math.abs(z)<46+.055*(-x-115)))continue
 let r=1.6+4.5*rnd(),base=land(x,z)+r*.81
 const key=Math.floor(x/treeCellSize)+','+Math.floor(z/treeCellSize)
 if(!treeCells.has(key))treeCells.set(key,[])
 treeCells.get(key).push([x,z,r,base+r*1.42])
-crown(x,base,z,r,[.09+rnd()*.13,.21+rnd()*.16,.09+rnd()*.09])}
+const color=[.09+rnd()*.13,.21+rnd()*.16,.09+rnd()*.09]
+treeModels.push([x,base,z,r,color])
+crown(x,base,z,r,color)}
+const trees=mesh()
 let white=[.95,.94,.89],dark=[.106,.15,.18],red=[.9,.19,.08],steel=[.52,.6,.63]
 for(let [x,w] of [[-83,19],[-62,21],[-39,18],[42,27],[72,17]]){
 box(x,0,32,w,3.4,9,x<0?[.45,.62,.63]:white);box(x,3.45,30,w+2,.22,15,steel)
@@ -956,7 +972,48 @@ for(let x=-33;x<34;x+=3)box(x,0,18,.07,2.35,.07,steel)
 for(let i=1;i<5;i++)box(0,i*.54,18,66,.023,.023,steel)
 box(34,0,17,.1,6,.1,white)
 for(let i=0;i<6;i++)box(34+i*.36,5.8-i*.15,17,.38,.46-i*.04,.44-i*.04,i%2?white:red)
-const world=mesh()
+const buildings=mesh()
+function world(){
+ ;(qualityLevel===2&&detailedTerrain?detailedTerrain:terrain)()
+ ;(qualityLevel===2&&detailedTrees?detailedTrees:trees)()
+ buildings()
+}
+function prepareDetailedWorld(){
+ if(detailedTerrain)return
+ detailedTerrain=terrainMesh(7)
+ const savedSeed=seed
+ for(const [x,y,z,r,color] of treeModels){
+  crown(x,y,z,r,color,9)
+  for(let i=0;i<3;i++){
+   const a=i*tau/3+x*.1
+   crown(x+cos(a)*r*.43,y+r*.22,z+sin(a)*r*.43,r*.52,mul(color,1.1),6)
+  }
+ }
+ seed=savedSeed
+ detailedTrees=mesh()
+}
+let qualityLevel=1,qualityStart=0,qualityFrames=0,qualityGood=0,qualityRetry=0,qualityFps=null
+function qualityLabel(){
+ const name=['低 Low','標準 Standard','高 High'][qualityLevel]
+ return '自動畫質 Auto · '+name+(qualityFps===null?'':' · '+Math.round(qualityFps)+' FPS')
+}
+function sampleQuality(now,immersive){
+ if(document.hidden||!qualityStart||now-qualityStart>4000){
+  qualityStart=now;qualityFrames=qualityGood=0;qualityFps=null;return
+ }
+ qualityFrames++
+ const elapsed=now-qualityStart
+ if(elapsed<1600)return
+ const fps=qualityFps=qualityFrames*1000/elapsed
+ qualityStart=now;qualityFrames=0
+ if(fps<(immersive?64:43)){if(qualityLevel>0)qualityRetry=now+30000;qualityLevel=max(0,qualityLevel-1);qualityGood=0}
+ else if(fps>=(immersive?69:55)&&qualityLevel<2&&now>=qualityRetry){
+  if(++qualityGood>=3){
+   if(qualityLevel===1)prepareDetailedWorld()
+   qualityLevel++;qualityGood=0
+  }
+ }else qualityGood=0
+}
 function jetModel(type){
 let k=type===1, fighter=type>=2, f35=type===2
 let paint=fighter?(f35?[.39,.43,.45]:[.57,.60,.62]):k?[.82,.065,.09]:[1,.34,.025]
@@ -1147,6 +1204,15 @@ function paintCockpit(d,bottom){
   d.lineTo(189,27);d.lineTo(291,27);d.lineTo(312,42);d.lineTo(427,48)
   d.lineTo(468,94);d.lineTo(480,187);d.lineTo(480,bottom);d.lineTo(0,bottom);d.closePath()
   d.fillStyle=casing;d.fill();d.strokeStyle='#131b22';d.lineWidth=4;d.stroke()
+  if(qualityLevel===2){
+   d.save();d.clip()
+   for(let i=0;i<72;i++){
+    const y=31+i*2.4
+    d.fillStyle=i%3?'#a2b9c00c':'#00000016'
+    d.fillRect(0,y,480,.65)
+   }
+   d.restore()
+  }
   paintCockpitSides(d)
 
   // Short centre sight and a pair of inset instrument displays.
@@ -1484,7 +1550,9 @@ function draw(){teach()
   document.body.style.setProperty('--coach-height',$('cue').offsetHeight+'px')
  }
 if(touch==='先收低油門 Lower throttle'&&t<=.12)touch='';let W=innerWidth,H=innerHeight
-if(c.width!==W||c.height!==H){c.width=W;c.height=H;gl.viewport(0,0,W,H)}
+const scale=qualityLevel===0?.75:qualityLevel===1?1:min(1.5,max(1.15,devicePixelRatio||1))
+const renderWidth=max(1,Math.round(W*scale)),renderHeight=max(1,Math.round(H*scale))
+if(c.width!==renderWidth||c.height!==renderHeight){c.width=renderWidth;c.height=renderHeight;gl.viewport(0,0,c.width,c.height)}
 let center=[x,y+.237,z],eye,look,topV=up,zoom=1.55
 if(cam===0){eye=[0,1.65,15];look=unit(sub(center,eye));zoom=clamp(hypot(...sub(center,eye))*.13,2.8,24)}
 if(cam===1||cam===3){
@@ -1513,14 +1581,14 @@ drawRoute(eye,right,look,zoom)
  drawLeaderArrow(eye,right,cross(right,look),look,zoom*H/W,zoom)
  drawCockpit(W,H);radar()
 $('warn').textContent=(retry&&performance.now()<retry?status+' · 自動重飛 Restart '+Math.ceil((retry-performance.now())/1000)+'s':status)||(stall?'攻角過大 · 放鬆升降舵 High AoA · Ease elevator':idx('coach')&&!flying&&v>engine.vr&&!touch?'輕拉升降舵 Gently pitch up':idx('coach')&&flying&&y<8&&q<-.4&&!gear?'放起落架 Lower gear':(idx('coach')||!run||!touch.startsWith('接地')?touch:''))
-$('stats').textContent=(run?'● 飛行中 Flying':'Ⅱ 已暫停 Paused')+'　'+(idx('assist')?'手動 Manual':'回平 Level')+'\n'+(3.6*v).toFixed(0)+' km/h　'+y.toFixed(1)+' m　'+hypot(x,z-15).toFixed(0)+' m 距離 Range'
+$('stats').textContent=(run?'● 飛行中 Flying':'Ⅱ 已暫停 Paused')+'　'+(idx('assist')?'手動 Manual':'回平 Level')+'\n'+(3.6*v).toFixed(0)+' km/h　'+y.toFixed(1)+' m　'+hypot(x,z-15).toFixed(0)+' m 距離 Range\n'+qualityLabel()
 $('pct').textContent=Math.round(t*100)+'%';$('power').value=t*100
 $('flap').disabled=axisMapped(7);$('flap').textContent='襟翼 Flaps '+['收 Up','半 Half','全 Full'][flap];$('gear').disabled=!!axisMapped(4);$('gear').textContent=(axisMapped(4)?'USB ':'')+'輪 Gear '+(gear?'放 Down':'收 Up')
 }
 function tick(now){let dt=min(.1,(now-last)/1000);last=now;updateHead(now);poll();autoResume();while(dt>0&&run){let d=min(.008,dt);step(d);if(run)updateLeader(d);dt-=d}audioUpdate()}
 function frame(now){
  if(vrSession)return
- tick(now);draw();desktopFrame=requestAnimationFrame(frame)
+ sampleQuality(now,false);tick(now);draw();desktopFrame=requestAnimationFrame(frame)
 }
 let vrSession=null,vrStarting=false,vrSpace=null,vrOrigin=null,desktopFrame=null
 document.body.addEventListener('beforexrselect',event=>{if(event.target.closest('button,select,input,dialog,#panel'))event.preventDefault()})
@@ -1610,6 +1678,10 @@ function updateVRPanel(includeCoach=true){
   d.fillStyle=i===2?(routeThrottleColors[$('cuePower').dataset.action]??'#ecf8ff'):'#ecf8ff'
   d.fillText(line,512,323+i*22,920)
  })
+ if(includeCoach){
+  d.font='600 22px system-ui';d.textAlign='right';d.fillStyle='#d9ebf2'
+  d.fillText(qualityLabel(),974,304)
+ }
  uploadVRTexture(vrTexture,vrPanel)
  uploadVRTexture(vrRadarTexture,$('radar'))
 }
@@ -1703,7 +1775,8 @@ function vrFrame(now,frame){
  if(session!==vrSession)return
  session.requestAnimationFrame(vrFrame)
  const pose=frame.getViewerPose(vrSpace)
- if(!pose||session.visibilityState!=='visible'){last=now;return}
+ if(!pose||session.visibilityState!=='visible'){last=now;qualityStart=0;qualityFps=null;return}
+ sampleQuality(now,true)
  const layer=session.renderState.baseLayer
  if(!vrOrigin)vrOrigin=pose.transform.position
  tick(now)
