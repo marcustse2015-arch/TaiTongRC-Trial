@@ -54,7 +54,7 @@ body.xr-overlay button,body.xr-overlay select,body.xr-overlay input{pointer-even
 <canvas id="radar" width="400" height="400" style="position:absolute;right:2%;bottom:96px;width:min(22vw,220px);border-radius:16px;pointer-events:none"></canvas>
 <dialog id="radio"><b>USB 遙控器 / Radio</b>
 <p>最多四部 USB 裝置。選擇裝置後，移動想配對的軸或開關，也可手動選擇。起落架、襟翼及煞車可留空，使用 G、F、B。<br>Use up to four USB devices. Select a device, then move an axis or switch to bind it, or select the input manually. Optional gear, flaps and brake can use G, F and B.</p>
-<p>襟翼收、半、全三行可使用同一個三段開關。選定輸入後，把開關撥到該行的位置，再按「記錄位置」。按鈕輸入只需配對。<br>For a shared axis, move the switch to each row’s position and select Record. Button inputs only need binding.</p><div id="multiChannels"></div>
+<p>襟翼收、半、全三行可使用同一個三段開關。選定輸入後，把開關撥到該行的位置，再按「記錄位置」。按鈕輸入只需配對。<br>For a shared axis, move the switch to each row’s position and select Record. Button inputs only need binding.</p><p>起落架與襟翼一樣，兩列選同一軸，分別撥到收輪、放輪並按「記錄位置」。若使用同一 USB 按鈕，在未按下時對應的那列勾反向。<br>Select the same gear axis twice. Record UP and DOWN separately. For one USB button, reverse the row active when released.</p><div id="multiChannels"></div>
 <p>首次啟用 USB 或更改配對時需要校準。已儲存的配對和校準可直接重用。<br>Calibrate on first use or after changing a binding. Saved mappings and calibration can be reused.</p>
 <ol style="padding-inline-start:1.5em;line-height:1.45">
 <li>配對四條飛行軸，按「開始校準」。<br>Map the four flight axes, then select Calibrate.</li>
@@ -298,7 +298,7 @@ $('plane').onchange=()=>{
 }
 $('jet').onchange=()=>{engine=jets[$('jet').selectedIndex];reset();$('jet').blur()}
 let cam=3,cx,cy,cz,rc=null,stick=null,signature='',ports=[]
-const rows=['油門 Throttle','副翼 Aileron','升降舵 Elevator','方向舵 Rudder','起落架 Gear','襟翼 Flaps','煞車 Brake','襟翼收 Up','襟翼半 Half','襟翼全 Full']
+const rows=['油門 Throttle','副翼 Aileron','升降舵 Elevator','方向舵 Rudder','收輪 Gear Up','襟翼 Flaps','煞車 Brake','襟翼收 Up','襟翼半 Half','襟翼全 Full','放輪 Gear Down']
 $('view').onchange=()=>{cam=$('view').selectedIndex;$('view').blur()}
 let gaugesVisible=true
 $('inst').onclick=()=>{gaugesVisible=!gaugesVisible;$('inst').setAttribute('aria-pressed',gaugesVisible)}
@@ -313,18 +313,31 @@ function disconnectRC(message){
 }
 function pads(){try{return Array.from(navigator.getGamepads()).filter(d=>d?.connected)}catch{return []}}
 let multiRanges=null,restoreMapping=true,axisLearning=null
+function upgradeGear(saved){
+ const {map,calibration}=saved,m=map[4]
+ if(m?.index===undefined||map[10]?.index!==undefined)return saved
+ const range=calibration[4]||[-1,0,1]
+ const [low,,high]=range
+ map[10]={...m};calibration[10]=[...range]
+ if(m.button){map[4]={...m,rev:!m.rev}}
+ else{
+ map[4]={...m,rev:false,position:m.rev?high:low}
+ map[10]={...m,rev:false,position:m.rev?low:high}
+ }
+ return saved
+}
 function savedMapping(){
  try{
   const saved=JSON.parse(localStorage.getItem('tt-usb-axes'))
   if(Array.isArray(saved?.map)&&Array.isArray(saved.calibration)){
    const legacy=saved.map[5],range=saved.calibration[5]
-   if(legacy?.index!==undefined&&range?.every(Number.isFinite)&&!saved.map.slice(7).some(m=>m?.index!==undefined)){
+   if(legacy?.index!==undefined&&range?.every(Number.isFinite)&&!saved.map.slice(7,10).some(m=>m?.index!==undefined)){
     const [low,,high]=range
     const positions=legacy.rev?[high,(low+high)/2,low]:[low,(low+high)/2,high]
     positions.forEach((position,i)=>{saved.map[i+7]={...legacy,position};saved.calibration[i+7]=range})
    }
    saved.map[5]={axis:-1,rev:false}
-   return saved
+   return upgradeGear(saved)
   }
   for(const d of ports){
    const old=JSON.parse(localStorage.getItem('tt4'+d.id))
@@ -336,7 +349,7 @@ function savedMapping(){
     map[4]={id:d.id,index:d.index,axis:Number(gear.key.slice(1)),rev:gear.down<gear.up}
     calibration[4]=[Math.min(gear.up,gear.down),0,Math.max(gear.up,gear.down)]
    }
-   return {map,calibration}
+   return upgradeGear({map,calibration})
   }
  }catch{}
  return null
@@ -355,7 +368,7 @@ const multiRows=rows.map((name,i)=>{
   if(d)$('msg').textContent='請只移動「'+name+'」的控制軸或開關。'
  }
  axis.onchange=reverse.onchange=()=>{axisLearning=null;restoreMapping=false;clearMultiCalibration()}
- if(i>=7){
+ if(i===4||i>=7){
   const record=document.createElement('button')
   record.textContent='記錄位置 Record'
   row.append(record)
@@ -377,6 +390,7 @@ const multiRows=rows.map((name,i)=>{
  }
  return {row,device,axis,reverse,meter}
 })
+multiRows[4].row.after(multiRows[10].row)
 function clearMultiCalibration(){
  multiRanges=null;$('multiCal').textContent='開始校準 Calibrate'
 }
@@ -450,12 +464,16 @@ function validMap(map){
  const active=map.flatMap((m,i)=>m.index!==undefined?[{...m,row:i}]:[])
  const compatible=active.every((a,i)=>active.slice(i+1).every(b=>{
   if(a.index!==b.index||a.axis!==b.axis||a.button!==b.button)return true
-  return a.row>=7&&b.row>=7&&!a.button&&Number.isFinite(a.position)
+  if(a.row===4&&b.row===10){
+   if(a.button)return a.rev!==b.rev
+   return Number.isFinite(a.position)&&Number.isFinite(b.position)&&Math.abs(a.position-b.position)>=.2
+  }
+  return a.row>=7&&b.row<10&&!a.button&&Number.isFinite(a.position)
    &&Number.isFinite(b.position)&&Math.abs(a.position-b.position)>=.2
  }))
  return map.slice(0,4).every(m=>m.axis>=0&&m.index!==undefined)
   &&active.every(m=>m.axis>=0)
-  &&(map.slice(7).every(m=>m.index===undefined)||map.slice(7).every(m=>m.index!==undefined&&(m.button||Number.isFinite(m.position))))
+  &&[map.slice(7,10),[map[4],map[10]]].every(group=>group.every(m=>m.index===undefined)||group.every(m=>m.index!==undefined&&(m.button||Number.isFinite(m.position))))
   &&new Set(active.map(m=>m.index)).size<=4
   &&compatible
 }
@@ -469,7 +487,7 @@ function validRanges(map,raw,calibration){
 $('multiCal').onclick=()=>{
  const map=multiMap(),raw=multiRaw(map)
  if(!validMap(map)){
-  $('msg').textContent='請配對四條不同的飛行軸，最多四部裝置。 / Bind four distinct flight axes across up to four devices.';return
+  $('msg').textContent='請配對四條飛行軸。起落架須記錄兩個不同位置，襟翼須記錄三個，或整組留空。 / Bind four flight axes. Record both gear positions and all three flap positions or leave each group empty.';return
  }
  if(multiRanges?.collecting){
   multiRanges.ranges.forEach((r,i)=>r[1]=raw[i]);multiRanges.collecting=false
@@ -493,9 +511,10 @@ $('multiOn').onclick=()=>{
  $('power').disabled=true;$('usb').textContent='● USB 已啟用';$('radio').close()
  if(!status)toggle(true)
 }
-function flapPosition(map,raw,values){
- const matches=map.slice(7,10).map((m,i)=>{
-  const selected=Number.isFinite(m.position)?Math.abs(raw[i+7]-m.position)<.095:values[i+7]>.35
+function switchPosition(map,raw,values,indices){
+ const matches=indices.map((j,i)=>{
+  const m=map[j]
+  const selected=Number.isFinite(m.position)?Math.abs(raw[j]-m.position)<.095:values[j]>.35
   return selected?i:-1
  }).filter(i=>i>=0)
  return matches.length===1?matches[0]:null
@@ -818,8 +837,11 @@ function poll(){
   }
   stick=multiValues(raw,rc.map,rc.calibration);t=(stick[0]+1)/2
   if(!$('radio').open&&run){
-   if(axisMapped(4)&&Math.abs(stick[4])>.15&&(stick[4]>0||y-land(x,z)>.4))setGear(stick[4]>0)
-   if(axisMapped(7))flap=flapPosition(rc.map,raw,stick)??flap
+   if(axisMapped(4)){
+    const pos=switchPosition(rc.map,raw,stick,[4,10])
+    if(pos!==null&&(pos===1||y-land(x,z)>.4))setGear(pos===1)
+   }
+   if(axisMapped(7))flap=switchPosition(rc.map,raw,stick,[7,8,9])??flap
   }
   return
  }
