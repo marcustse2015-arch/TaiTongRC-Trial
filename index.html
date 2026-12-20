@@ -994,6 +994,48 @@ for(let x=-33;x<34;x+=3)box(x,0,18,.07,2.35,.07,steel)
 for(let i=1;i<5;i++)box(0,i*.54,18,66,.023,.023,steel)
 box(34,0,17,.1,6,.1,white)
 for(let i=0;i<6;i++)box(34+i*.36,5.8-i*.15,17,.38,.46-i*.04,.44-i*.04,i%2?white:red)
+// Approximate southeast ridge pylons from DJI_0038, 04:34–04:50.
+function transmissionTower(x,z,height){
+ const base=land(x,z),steel=[1,.93,.035]
+ function beam(a,b,w){
+  const u=unit(sub(b,a)),r=mul(unit(cross(u,Math.abs(u[1])>.9?[1,0,0]:up)),w)
+  const t=cross(u,r)
+  for(const v of [r,t])quad(sub(a,v),add(a,v),add(b,v),sub(b,v),steel)
+ }
+ const levels=[0,.22,.44,.65,.82,1].map((f,i)=>{
+  const w=height*[.16,.13,.10,.075,.06,.025][i]
+  return [[-w,-w],[w,-w],[w,w],[-w,w]].map(([a,b])=>[x+a,base+f*height,z+b])
+ })
+ for(let i=1;i<levels.length;i++)for(let j=0;j<4;j++){
+  const k=(j+1)%4,a=levels[i-1],b=levels[i]
+  beam(a[j],b[j],.15);beam(b[j],b[k],.10)
+  beam(a[j],b[k],.08);beam(a[k],b[j],.08)
+ }
+ for(const [f,w] of [[.64,.26],[.78,.23],[.9,.18]]){
+  const y=base+height*f
+  const left=[x-w*height,y,z],right=[x+w*height,y,z]
+  beam(left,right,.19)
+  for(const tip of [left,right]){
+   beam([x,y+height*.065,z],tip,.10)
+   beam(tip,[tip[0],y-1.1,z],.12)
+  }
+ }
+}
+transmissionTower(-395,-215,38)
+transmissionTower(-547,-211,29)
+transmissionTower(-508,-255,31)
+transmissionTower(-469,-299,30)
+// Blue roof visible west of the runway in DJI_0038 around 00:55–01:04.
+{
+ const x=408,z=125,base=land(x,z)-1.5
+ const roof=[.07,.34,.77],wall=[.61,.64,.61]
+ box(x,base,z,19,5.3,11,wall)
+ const a=[x-10,base+5.3,z-6],b=[x+10,base+5.3,z-6]
+ const c=[x-10,base+5.3,z+6],d=[x+10,base+5.3,z+6]
+ const e=[x-10,base+7.4,z],f=[x+10,base+7.4,z]
+ quad(a,b,f,e,roof);quad(e,f,d,c,mul(roof,.82))
+ tri(a,e,c,wall);tri(b,d,f,wall)
+}
 const buildings=mesh()
 function world(){
  ;(qualityLevel===2&&detailedTerrain?detailedTerrain:terrain)()
