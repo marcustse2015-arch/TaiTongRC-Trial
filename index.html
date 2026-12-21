@@ -33,7 +33,7 @@ body.xr-overlay button,body.xr-overlay select,body.xr-overlay input{pointer-even
 <header><strong><small>TAI TONG RC V1.6 · 試用版</small>大棠飛場</strong><button id="usb">USB 遙控器 / Radio</button><button id="reset">重置 Reset R</button><button id="go">暫停 Pause Ⅱ</button></header>
 <dialog id="updates" aria-labelledby="updatesTitle" style="max-height:80vh;line-height:1.6">
  <small style="color:#87dfd4">TAI TONG RC · WHAT’S NEW</small>
- <h2 id="updatesTitle">本版更新</h2>
+ <h2 id="updatesTitle">本版更新 · What’s new</h2>
  <div id="releaseList"></div>
  <form method="dialog"><button autofocus style="background:#ffca59;color:#10232d;width:100%">知道了，開始飛行 · Fly</button></form>
 </dialog>
@@ -2273,12 +2273,12 @@ document.addEventListener('keydown',audioStart,{once:true})
 reset();desktopFrame=requestAnimationFrame(frame)
 function showUpdates(){
  const releases=[
-  {version:'1.5',items:['起落架位置配對、進場地標及自適應畫質。']},
+  {version:'1.5',items:[['起落架位置配對、進場地標及自適應畫質。','Map landing gear switch positions, use landmarks on approach and let graphics quality adjust automatically.']]},
   {version:'1.6',items:[
-   '新增 AS350 電動直升機。選機後預設左座 FPV 及手動飛行，可切換自動回平。',
-   'Webcam 頭追及 VR 共用立體座艙，操縱桿跟隨輸入移動。',
-   '直升機油門與總距可獨立配對，支援連續油門軸或兩段、三段開關。',
-   '開啟編隊後，AS350 領機會等你離地及前飛，再帶你繞場或飛自由航線。'
+   ['新增 AS350 電動直升機。選機後預設左座 FPV 及手動飛行，可切換自動回平。','The new electric AS350 starts in manual mode with a left-seat cockpit view. You can switch to auto-level mode.'],
+   ['Webcam 頭追及 VR 共用立體座艙，操縱桿跟隨輸入移動。','Webcam head tracking and VR share a 3D cockpit. The cyclic moves with your stick inputs.'],
+   ['直升機油門與總距可獨立配對，支援連續油門軸或兩段、三段開關。','Map throttle and collective separately. For throttle, use a continuous axis or a two- or three-position switch.'],
+   ['開啟編隊後，AS350 領機會等你離地及前飛，再帶你繞場或飛自由航線。','In formation mode, the lead AS350 waits for you to lift off and fly forward before leading you around a circuit or on a free-flight route.']
   ]}
  ]
  const key='taiTongRC:lastSeenRelease'
@@ -2289,13 +2289,17 @@ function showUpdates(){
  const pending=previous?releases.filter(newer):releases.slice(-1)
  if(!pending.length)return
  const dialog=$('updates'),resume=run
- if(previous)$('updatesTitle').textContent='自上次使用以來的更新'
+ if(previous)$('updatesTitle').textContent='自上次使用以來的更新 · Since your last visit'
  for(const release of pending.reverse()){
   const title=document.createElement('h3'),list=document.createElement('ul')
   title.textContent='V'+release.version
-  for(const item of release.items){
+  for(const [chinese,english] of release.items){
    const row=document.createElement('li')
-   row.textContent=item;list.append(row)
+   const translation=document.createElement('div')
+   translation.lang='en'
+   translation.style.cssText='color:#bddee3;font-weight:400;margin:2px 0 12px'
+   translation.textContent=english
+   row.append(chinese,translation);list.append(row)
   }
   $('releaseList').append(title,list)
  }
